@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { completeOnboarding } from "@/app/actions/settings";
-import { buttonPrimary, inputClass } from "@/components/ui";
+import { useActionState, useMemo, useState } from "react";
+import { completeOnboarding, type OnboardingState } from "@/app/actions/settings";
+import { NutritionFields } from "@/components/nutrition-fields";
+import { SubmitButton } from "@/components/submit-button";
+import { inputClass } from "@/components/ui";
 import { ageFromBirthDate, suggestTargets } from "@/lib/nutrition";
 
 const ACTIVITY_LEVELS = ["거의 없음", "가벼움", "보통", "높음", "매우 높음"];
 const GOAL_TYPES = ["체중 감량", "체중 유지", "체중 증량"];
+
+const initialState: OnboardingState = {};
 
 export function OnboardingForm({ email }: { email: string }) {
   const [gender, setGender] = useState("남성");
@@ -16,6 +20,8 @@ export function OnboardingForm({ email }: { email: string }) {
   const [targetWeight, setTargetWeight] = useState("70");
   const [goalType, setGoalType] = useState("체중 감량");
   const [activityLevel, setActivityLevel] = useState("가벼움");
+
+  const [state, formAction] = useActionState(completeOnboarding, initialState);
 
   const suggestion = useMemo(() => {
     const h = Number(height);
@@ -32,10 +38,11 @@ export function OnboardingForm({ email }: { email: string }) {
     });
   }, [gender, height, weight, birthDate, activityLevel]);
 
+  // 키·체중·활동 수준이 바뀌면 추천값으로 다시 채운다.
   const targetKey = `${suggestion.calories}-${suggestion.carbs}-${suggestion.protein}-${suggestion.fat}-${suggestion.water}`;
 
   return (
-    <form action={completeOnboarding} className="space-y-5">
+    <form action={formAction} className="space-y-5">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-900">기본 정보</h2>
         <div className="grid gap-3">
@@ -144,41 +151,33 @@ export function OnboardingForm({ email }: { email: string }) {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">일일 영양 목표</h2>
-            <p className="mt-0.5 text-[11px] text-slate-400">
-              입력한 키·체중·활동 수준으로 계산한 추천값입니다. 그대로 쓰거나 고쳐도 됩니다.
-            </p>
-          </div>
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold text-slate-900">일일 영양 목표</h2>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            입력한 키·체중·활동 수준으로 계산한 추천값입니다. 그대로 쓰거나 고쳐도 됩니다.
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">칼로리 (kcal)</span>
-            <input key={`cal-${targetKey}`} type="number" name="calories_kcal" defaultValue={suggestion.calories} className={inputClass} inputMode="numeric" />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">탄수화물 (g)</span>
-            <input key={`carb-${targetKey}`} type="number" name="carbs_g" defaultValue={suggestion.carbs} className={inputClass} inputMode="numeric" />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">단백질 (g)</span>
-            <input key={`pro-${targetKey}`} type="number" name="protein_g" defaultValue={suggestion.protein} className={inputClass} inputMode="numeric" />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">지방 (g)</span>
-            <input key={`fat-${targetKey}`} type="number" name="fat_g" defaultValue={suggestion.fat} className={inputClass} inputMode="numeric" />
-          </label>
-          <label className="col-span-2 block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">수분 (ml)</span>
-            <input key={`water-${targetKey}`} type="number" name="water_ml" defaultValue={suggestion.water} className={inputClass} inputMode="numeric" />
-          </label>
-        </div>
+        <NutritionFields
+          key={targetKey}
+          initial={{
+            calories: suggestion.calories,
+            carbs: suggestion.carbs,
+            protein: suggestion.protein,
+            fat: suggestion.fat,
+            water: suggestion.water,
+          }}
+        />
       </section>
 
-      <button type="submit" className={`${buttonPrimary} w-full py-3`}>
+      {state.error ? (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-600">
+          {state.error}
+        </p>
+      ) : null}
+
+      <SubmitButton className="w-full py-3" pendingLabel="저장 중… (몇 초 걸릴 수 있습니다)">
         시작하기
-      </button>
+      </SubmitButton>
       <p className="pb-6 text-center text-[11px] leading-relaxed text-slate-400">
         저장하면 이 계정에만 보이는 개인 데이터 공간이 만들어집니다. 다른 계정의 기록은 보이지 않습니다.
       </p>

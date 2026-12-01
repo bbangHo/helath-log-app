@@ -155,8 +155,14 @@ export async function deleteSupplement(formData: FormData) {
   redirect(back);
 }
 
-export async function completeOnboarding(formData: FormData) {
+export type OnboardingState = { error?: string };
+
+export async function completeOnboarding(
+  _prev: OnboardingState,
+  formData: FormData,
+): Promise<OnboardingState> {
   const { supabase, user } = await authed();
+  const nowIso = new Date().toISOString();
 
   const profileRows = PROFILE_KEYS.map((key) => ({
     user_id: user.id,
@@ -168,15 +174,9 @@ export async function completeOnboarding(formData: FormData) {
         : key === "current_weight_kg" || key === "target_weight_kg"
           ? "kg"
           : null,
-    updated_at: new Date().toISOString(),
+    updated_at: nowIso,
     note: key === "timezone" ? "모든 기록의 기준 시간대" : null,
   }));
-
-  const { error: profileError } = await supabase
-    .from("health_profile")
-    .upsert(profileRows, { onConflict: "user_id,key" });
-
-  if (profileError) redirect(withError("/onboarding", `프로필 저장 실패: ${profileError.message}`));
 
   const targetRows = TARGET_KEYS.map(({ key, unit }) => {
     const raw = str(formData, key).replace(/,/g, "");
@@ -187,32 +187,37 @@ export async function completeOnboarding(formData: FormData) {
       unit,
       min_value: null,
       max_value: null,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     };
   });
 
-  const { error: targetError } = await supabase
-    .from("nutrition_target")
-    .upsert(targetRows, { onConflict: "user_id,key" });
+  const policyRows = DEFAULT_POLICIES.map(([id, category, ruleName, description]) => ({
+    id,
+    user_id: user.id,
+    category,
+    rule_name: ruleName,
+    rule_description: description,
+    is_active: true,
+  }));
 
-  if (targetError) redirect(withError("/onboarding", `영양 목표 저장 실패: ${targetError.message}`));
+  // 세 저장은 서로 독립이다. 순서대로 기다리지 않고 한 번에 보내 저장 시간을 줄인다.
+  // 정책은 이미 있으면 건드리지 않으므로(ignoreDuplicates) 사용자가 고친 내용이 유지된다.
+  const [profileRes, targetRes, policyRes] = await Promise.all([
+    supabase.from("health_profile").upsert(profileRows, { onConflict: "user_id,key" }),
+    supabase.from("nutrition_target").upsert(targetRows, { onConflict: "user_id,key" }),
+    supabase
+      .from("health_policy")
+      .upsert(policyRows, { onConflict: "user_id,id", ignoreDuplicates: true }),
+  ]);
 
-  const { count } = await supabase
-    .from("health_policy")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
+  const failures = [
+    profileRes.error ? `프로필: ${profileRes.error.message}` : null,
+    targetRes.error ? `영양 목표: ${targetRes.error.message}` : null,
+    policyRes.error ? `관리 정책: ${policyRes.error.message}` : null,
+  ].filter((msg): msg is string => msg !== null);
 
-  if (!count) {
-    await supabase.from("health_policy").insert(
-      DEFAULT_POLICIES.map(([id, category, ruleName, description]) => ({
-        id,
-        user_id: user.id,
-        category,
-        rule_name: ruleName,
-        rule_description: description,
-        is_active: true,
-      })),
-    );
+  if (failures.length > 0) {
+    return { error: `저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (${failures.join(" / ")})` };
   }
 
   revalidatePath("/");

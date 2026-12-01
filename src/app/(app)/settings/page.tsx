@@ -6,6 +6,8 @@ import {
   toggleSupplementActive,
 } from "@/app/actions/settings";
 import { signOut } from "@/app/actions/auth";
+import { NutritionFields } from "@/components/nutrition-fields";
+import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
   Card,
@@ -14,7 +16,6 @@ import {
   EmptyState,
   Field,
   buttonGhost,
-  buttonPrimary,
   inputClass,
 } from "@/components/ui";
 import { loadProfile, profileNumber } from "@/lib/queries";
@@ -117,39 +118,31 @@ export default async function SettingsPage({
               </select>
             </Field>
           </div>
-          <button type="submit" className={`${buttonPrimary} w-full`}>
+          <SubmitButton className="w-full" pendingLabel="저장 중…">
             프로필 저장
-          </button>
+          </SubmitButton>
         </form>
       </Card>
 
       <Card>
-        <CardTitle title="일일 영양 목표" hint="대시보드 진행률 기준" />
+        <CardTitle title="일일 영양 목표" hint="대시보드 진행률 기준 · 칼로리를 바꾸면 탄·단·지가 비율대로 따라갑니다" />
         <form action={saveTargets} className="space-y-3">
           <input type="hidden" name="redirect_to" value={back} />
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="칼로리 (kcal)">
-              <input type="number" step="1" name="calories_kcal" defaultValue={targets.calories_kcal?.value ?? ""} className={inputClass} inputMode="numeric" />
-            </Field>
-            <Field label="탄수화물 (g)">
-              <input type="number" step="1" name="carbs_g" defaultValue={targets.carbs_g?.value ?? ""} className={inputClass} inputMode="numeric" />
-            </Field>
-            <Field label="단백질 (g)">
-              <input type="number" step="1" name="protein_g" defaultValue={targets.protein_g?.value ?? ""} className={inputClass} inputMode="numeric" />
-            </Field>
-            <Field label="지방 (g)">
-              <input type="number" step="1" name="fat_g" defaultValue={targets.fat_g?.value ?? ""} className={inputClass} inputMode="numeric" />
-            </Field>
-            <Field label="수분 (ml)" className="col-span-2">
-              <input type="number" step="50" name="water_ml" defaultValue={targets.water_ml?.value ?? ""} className={inputClass} inputMode="numeric" />
-            </Field>
-          </div>
+          <NutritionFields
+            initial={{
+              calories: targets.calories_kcal?.value ?? null,
+              carbs: targets.carbs_g?.value ?? null,
+              protein: targets.protein_g?.value ?? null,
+              fat: targets.fat_g?.value ?? null,
+              water: targets.water_ml?.value ?? null,
+            }}
+          />
           {targets.calories_kcal?.note ? (
             <p className="text-[11px] leading-relaxed text-slate-400">{targets.calories_kcal.note}</p>
           ) : null}
-          <button type="submit" className={`${buttonPrimary} w-full`}>
+          <SubmitButton className="w-full" pendingLabel="저장 중…">
             영양 목표 저장
-          </button>
+          </SubmitButton>
         </form>
       </Card>
 
@@ -219,9 +212,9 @@ export default async function SettingsPage({
                 <input name="purpose" className={inputClass} />
               </Field>
             </div>
-            <button type="submit" className={`${buttonPrimary} w-full`}>
+            <SubmitButton className="w-full" pendingLabel="추가 중…">
               추가
-            </button>
+            </SubmitButton>
           </form>
         </details>
       </Card>
