@@ -62,7 +62,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SideNav({ email }: { email: string }) {
+export function SideNav({ email, guest = false }: { email: string; guest?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -102,7 +102,17 @@ export function SideNav({ email }: { email: string }) {
         })}
       </nav>
       <div className="mt-auto px-2 pt-6 text-[11px] text-slate-400">
-        <p className="truncate">{email}</p>
+        {guest ? (
+          <>
+            <p className="font-medium text-amber-700">게스트 모드</p>
+            <p className="mt-0.5 leading-relaxed">브라우저에만 저장 중</p>
+            <Link href="/login?next=/" className="mt-2 inline-flex rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+              로그인 · 회원가입
+            </Link>
+          </>
+        ) : (
+          <p className="truncate">{email}</p>
+        )}
       </div>
     </aside>
   );

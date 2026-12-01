@@ -5,8 +5,8 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 /**
  * 1) 세션 쿠키 갱신
- * 2) 비로그인 사용자는 /login 으로
- * 3) 아직 프로필이 없는 사용자(친구 계정)는 /onboarding 으로
+ * 2) 비로그인 사용자도 앱 화면을 그대로 사용(게스트 모드) — 로그인으로 보내지 않는다
+ * 3) 로그인한 사용자는 /login 대신 홈으로, 아직 프로필이 없는 사용자(친구 계정)는 /onboarding 으로
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -43,12 +43,8 @@ export async function middleware(request: NextRequest) {
   const isLogin = pathname === "/login";
 
   if (!user) {
-    if (isLogin || isAuthPath) return response;
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    redirectUrl.search = "";
-    if (pathname !== "/") redirectUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(redirectUrl);
+    // 비회원: 로그인 화면과 앱 화면 모두 그대로 열어 준다(게스트 모드).
+    return response;
   }
 
   if (isLogin) {

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/onboarding-form";
+import { GuestMigrator } from "@/components/guest/migrator";
 import { SetupNotice } from "@/components/setup-notice";
+import { OnboardingGuest } from "@/app/onboarding/guest";
 import { loadPageSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +14,11 @@ export default async function OnboardingPage({
 }) {
   const { configured, session } = await loadPageSession();
   if (!configured) return <SetupNotice />;
-  if (!session) redirect("/login");
+
+  const params = await searchParams;
+
+  // 비회원: 브라우저(localStorage)에 프로필을 저장하는 게스트 온보딩
+  if (!session) return <OnboardingGuest />;
 
   const { supabase, user } = session;
   const { count } = await supabase
@@ -21,8 +27,6 @@ export default async function OnboardingPage({
     .eq("user_id", user.id);
 
   if ((count ?? 0) > 0) redirect("/");
-
-  const params = await searchParams;
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-xl px-4 py-8 sm:px-6">
@@ -37,6 +41,8 @@ export default async function OnboardingPage({
         <p className="mb-4 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-600">{params.error}</p>
       ) : null}
       <OnboardingForm email={user.email ?? ""} />
+      {/* 가입 전에 게스트로 쌓은 기록이 있으면 여기서 계정으로 옮긴다(이관되면 프로필이 생겨 홈으로 이동). */}
+      <GuestMigrator />
     </main>
   );
 }

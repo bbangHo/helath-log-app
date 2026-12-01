@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { completeOnboarding, type OnboardingState } from "@/app/actions/settings";
 import { NutritionFields } from "@/components/nutrition-fields";
 import { SubmitButton } from "@/components/submit-button";
+import { WeightGuide } from "@/components/weight-guide";
 import { inputClass } from "@/components/ui";
 import { ageFromBirthDate, suggestTargets } from "@/lib/nutrition";
 
@@ -12,7 +13,16 @@ const GOAL_TYPES = ["체중 감량", "체중 유지", "체중 증량"];
 
 const initialState: OnboardingState = {};
 
-export function OnboardingForm({ email }: { email: string }) {
+export function OnboardingForm({
+  email,
+  action = completeOnboarding,
+  submitLabel = "시작하기",
+}: {
+  email: string;
+  /** 게스트 모드에서는 브라우저 저장 동작이 들어온다 */
+  action?: (prev: OnboardingState, formData: FormData) => Promise<OnboardingState>;
+  submitLabel?: string;
+}) {
   const [gender, setGender] = useState("남성");
   const [birthDate, setBirthDate] = useState("2000-01-01");
   const [height, setHeight] = useState("175");
@@ -21,7 +31,7 @@ export function OnboardingForm({ email }: { email: string }) {
   const [goalType, setGoalType] = useState("체중 감량");
   const [activityLevel, setActivityLevel] = useState("가벼움");
 
-  const [state, formAction] = useActionState(completeOnboarding, initialState);
+  const [state, formAction] = useActionState(action, initialState);
 
   const suggestion = useMemo(() => {
     const h = Number(height);
@@ -115,6 +125,7 @@ export function OnboardingForm({ email }: { email: string }) {
               />
             </label>
           </div>
+          <WeightGuide variant="inline" />
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-slate-600">목표 유형</span>
@@ -176,7 +187,7 @@ export function OnboardingForm({ email }: { email: string }) {
       ) : null}
 
       <SubmitButton className="w-full py-3" pendingLabel="저장 중… (몇 초 걸릴 수 있습니다)">
-        시작하기
+        {submitLabel}
       </SubmitButton>
       <p className="pb-6 text-center text-[11px] leading-relaxed text-slate-400">
         저장하면 이 계정에만 보이는 개인 데이터 공간이 만들어집니다. 다른 계정의 기록은 보이지 않습니다.

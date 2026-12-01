@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
 import { SetupNotice } from "@/components/setup-notice";
 import { allowSignup, isSupabaseConfigured } from "@/lib/env";
@@ -29,8 +30,23 @@ export default async function LoginPage({
           initialError={params.error ? "로그인 처리가 완료되지 않았습니다. 다시 시도해 주세요." : null}
         />
 
+        <Link
+          href="/"
+          className="mt-3 flex w-full items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition hover:bg-slate-50"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-slate-800">로그인 없이 게스트로 사용하기</span>
+            <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">
+              기록은 이 브라우저에만 저장됩니다. 나중에 로그인·회원가입하면 그대로 계정으로 옮겨 드립니다.
+            </span>
+          </span>
+          <span aria-hidden className="shrink-0 text-slate-400">
+            →
+          </span>
+        </Link>
+
         <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-400">
-          개인 기록 앱입니다. 초대받은 계정만 사용하세요.
+          이메일로 로그인하면 기록이 계정에 저장되어 다른 기기에서도 이어집니다. 게스트 기록은 그 브라우저에만 남습니다.
         </p>
       </div>
     </main>
