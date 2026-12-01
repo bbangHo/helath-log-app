@@ -32,6 +32,9 @@ begin
   if not exists (select 1 from pg_type where typname = 'supplement_timing') then
     create type public.supplement_timing as enum ('아침식후', '점심식후', '저녁식후', '취침전', '공복');
   end if;
+  if not exists (select 1 from pg_type where typname = 'program_kind') then
+    create type public.program_kind as enum ('운동', '식단', '통합');
+  end if;
 end
 $$;
 
@@ -247,7 +250,87 @@ create table if not exists public.health_policy (
 );
 
 -- ---------------------------------------------------------------------
--- 11. 기존 기록의 updated_at 자동 갱신
+-- 11. 장기 운동·식단 프로그램(루틴)
+--     요일별 운동 계획 + 종목 목표 + 장기 식단 규칙을 담는다.
+--     증분 적용: supabase/migrations/20261201_program.sql
+-- ---------------------------------------------------------------------
+create table if not exists public.program (
+  id          text        not null,
+  user_id     uuid        not null references auth.users (id) on delete cascade,
+  name        text        not null,
+  kind        public.program_kind not null default '통합',
+  goal_type   text,
+  start_date  date        not null,
+  end_date    date,
+  weeks       integer     check (weeks is null or weeks > 0),
+  description text,
+  is_active   boolean     not null default true,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, id),
+  check (end_date is null or end_date >= start_date)
+);
+create index if not exists program_user_active_idx on public.program (user_id, is_active, start_date desc);
+
+create table if not exists public.program_workout (
+  id           text        not null,
+  user_id      uuid        not null references auth.users (id) on delete cascade,
+  program_id   text        not null,
+  weekday      smallint    not null check (weekday between 1 and 7), -- 1=월 … 7=일
+  title        text        not null,
+  category     public.workout_category not null default '웨이트',
+  duration_min integer     check (duration_min is null or duration_min >= 0),
+  note         text,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, id),
+  constraint program_workout_program_fk
+    foreign key (user_id, program_id)
+    references public.program (user_id, id) on delete cascade,
+  constraint program_workout_day_unique unique (user_id, program_id, weekday)
+);
+create index if not exists program_workout_program_idx on public.program_workout (user_id, program_id, weekday);
+
+create table if not exists public.program_exercise (
+  id                 text         not null,
+  user_id            uuid         not null references auth.users (id) on delete cascade,
+  program_id         text         not null,
+  weekday            smallint     not null check (weekday between 1 and 7),
+  exercise_order     integer      not null default 1,
+  exercise_name      text         not null,
+  body_part          public.body_part,
+  target_sets        integer      check (target_sets is null or target_sets >= 0),
+  target_reps        integer      check (target_reps is null or target_reps >= 0),
+  target_weight_kg   numeric(6, 2) check (target_weight_kg is null or target_weight_kg >= 0),
+  target_duration_min integer     check (target_duration_min is null or target_duration_min >= 0),
+  memo               text,
+  created_at         timestamptz  not null default now(),
+  primary key (user_id, id),
+  constraint program_exercise_program_fk
+    foreign key (user_id, program_id)
+    references public.program (user_id, id) on delete cascade
+);
+create index if not exists program_exercise_program_idx on public.program_exercise (user_id, program_id, weekday, exercise_order);
+
+create table if not exists public.program_meal_rule (
+  id            text        not null,
+  user_id       uuid        not null references auth.users (id) on delete cascade,
+  program_id    text        not null,
+  meal_type     public.meal_type not null default '아침',
+  food_name     text        not null,
+  calories_kcal numeric(8, 2) check (calories_kcal is null or calories_kcal >= 0),
+  carbs_g       numeric(8, 2) check (carbs_g is null or carbs_g >= 0),
+  protein_g     numeric(8, 2) check (protein_g is null or protein_g >= 0),
+  fat_g         numeric(8, 2) check (fat_g is null or fat_g >= 0),
+  memo          text,
+  created_at    timestamptz not null default now(),
+  primary key (user_id, id),
+  constraint program_meal_rule_program_fk
+    foreign key (user_id, program_id)
+    references public.program (user_id, id) on delete cascade
+);
+create index if not exists program_meal_rule_program_idx on public.program_meal_rule (user_id, program_id, meal_type);
+
+-- ---------------------------------------------------------------------
+-- 12. 기존 기록의 updated_at 자동 갱신
 -- ---------------------------------------------------------------------
 create or replace function public.touch_updated_at()
 returns trigger
@@ -279,7 +362,8 @@ begin
   foreach t in array array[
     'meal_log', 'weight_log', 'workout_session', 'workout_set', 'condition_log',
     'intake_plan', 'health_profile', 'nutrition_target', 'supplement',
-    'supplement_log', 'water_log', 'health_policy'
+    'supplement_log', 'water_log', 'health_policy',
+    'program', 'program_workout', 'program_exercise', 'program_meal_rule'
   ]
   loop
     -- FORCE 는 쓰지 않는다. SQL Editor(postgres)에서 seed 를 넣을 수 있어야 한다.
@@ -313,5 +397,6 @@ revoke all on all tables in schema public from anon;
 grant select, insert, update, delete on
   public.meal_log, public.weight_log, public.workout_session, public.workout_set,
   public.condition_log, public.intake_plan, public.health_profile, public.nutrition_target,
-  public.supplement, public.supplement_log, public.water_log, public.health_policy
+  public.supplement, public.supplement_log, public.water_log, public.health_policy,
+  public.program, public.program_workout, public.program_exercise, public.program_meal_rule
 to authenticated;

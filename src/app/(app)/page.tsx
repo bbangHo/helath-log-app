@@ -3,9 +3,10 @@ import { toggleSupplementTaken, addWater } from "@/app/actions/logs";
 import { WeightSparkline } from "@/components/weight-sparkline";
 import { Badge, Card, CardTitle, EmptyState, ProgressBar, Stat, buttonGhost } from "@/components/ui";
 import { summarizeMeals } from "@/lib/aggregate";
+import { programDayNumber, weekdayLabel, weekdayOf } from "@/lib/programs";
 import { loadProfile, profileNumber } from "@/lib/queries";
 import { requireSession } from "@/lib/session";
-import type { ConditionLog, MealLog, Supplement, SupplementLog, WaterLog, WeightLog, WorkoutSession } from "@/lib/types";
+import type { ConditionLog, MealLog, Program, Supplement, SupplementLog, WaterLog, WeightLog, WorkoutSession } from "@/lib/types";
 import { formatDateKR, fmt, sum, todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +71,31 @@ export default async function DashboardPage({
   const waterTotal = sum(waters.map((w) => w.amount_ml));
   const takenIds = new Set(supplementLogs.map((l) => l.supplement_id));
 
+  // 진행 중인 프로그램(테이블이 없으면 조용히 건너뛴다)
+  let activeProgram: Program | null = null;
+  let todayProgramWorkout: { id: string; title: string; category: string; duration_min: number | null } | null = null;
+  const programRes = await supabase
+    .from("program")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (!programRes.error && programRes.data && programRes.data.length > 0) {
+    activeProgram = programRes.data[0] as Program;
+    const planRes = await supabase
+      .from("program_workout")
+      .select("id, title, category, duration_min")
+      .eq("user_id", user.id)
+      .eq("program_id", activeProgram.id)
+      .eq("weekday", weekdayOf(today))
+      .maybeSingle();
+    if (!planRes.error && planRes.data) {
+      const plan = planRes.data as { id: string; title: string; category: string; duration_min: number | null };
+      todayProgramWorkout = plan;
+    }
+  }
+
   const recentWeights = weights.slice(-30).map((w) => ({ date: w.date, value: Number(w.weight_kg) }));
   const latestWeight = weightsDesc.length > 0 ? weightsDesc[0] : null;
   const firstWeight = weights.length > 0 ? weights[0] : null;
@@ -104,6 +130,26 @@ export default async function DashboardPage({
         >
           프로필과 영양 목표를 먼저 입력해 주세요 →
         </Link>
+      ) : null}
+
+      {activeProgram ? (
+        <Card className="!bg-brand-50/60 !border-brand-100">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-brand-700">진행 중인 프로그램</p>
+              <p className="mt-0.5 text-sm font-bold text-slate-900">{activeProgram.name}</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {programDayNumber(activeProgram, today) ? `${programDayNumber(activeProgram, today)}일째 · ` : ""}
+                {todayProgramWorkout
+                  ? `${weekdayLabel(weekdayOf(today))}요일 · ${todayProgramWorkout.title}${todayProgramWorkout.duration_min ? ` (${todayProgramWorkout.duration_min}분)` : ""}`
+                  : "오늘은 회복하는 날"}
+              </p>
+            </div>
+            <Link href="/programs" className="shrink-0 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white">
+              {todayProgramWorkout ? "오늘 운동 불러오기" : "프로그램 보기"}
+            </Link>
+          </div>
+        </Card>
       ) : null}
 
       <Card>

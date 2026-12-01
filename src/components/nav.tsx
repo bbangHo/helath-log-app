@@ -7,6 +7,7 @@ const items = [
   {
     href: "/",
     label: "대시보드",
+    mobileLabel: "홈",
     icon: (
       <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z" />
     ),
@@ -23,6 +24,13 @@ const items = [
     label: "운동",
     icon: (
       <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12M9 4v16M15 4v16" />
+    ),
+  },
+  {
+    href: "/stats",
+    label: "통계",
+    icon: (
+      <path d="M4 20V10m6 10V4m5 16v-7m5 7V8" />
     ),
   },
   {

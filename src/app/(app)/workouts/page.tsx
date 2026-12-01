@@ -46,9 +46,14 @@ export default async function WorkoutsPage({
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">운동 기록</h1>
-        <p className="mt-1 text-xs text-slate-500">세션 1건에 여러 종목·세트를 상세로 남깁니다.</p>
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">운동 기록</h1>
+          <p className="mt-1 text-xs text-slate-500">세션 1건에 여러 종목·세트를 상세로 남깁니다.</p>
+        </div>
+        <Link href="/programs" className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">
+          프로그램(루틴) →
+        </Link>
       </header>
 
       {params.error ? (
