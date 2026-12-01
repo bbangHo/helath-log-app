@@ -71,6 +71,7 @@ export default async function SettingsPage({
         <CardTitle title="건강 프로필" hint="키·체중·목표" />
         <form action={saveProfile} className="space-y-3">
           <input type="hidden" name="redirect_to" value={back} />
+          <input type="hidden" name="timezone" value="Asia/Seoul (KST)" />
           <div className="grid grid-cols-2 gap-3">
             <Field label="성별">
               <select name="gender" className={inputClass} defaultValue={profile.gender ?? "남성"}>

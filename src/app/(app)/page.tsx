@@ -44,9 +44,9 @@ export default async function DashboardPage({
       .select("*")
       .eq("user_id", user.id)
       .eq("is_measured", true)
-      .order("date", { ascending: true })
-      .order("time", { ascending: true, nullsFirst: true })
-      .limit(200),
+      .order("date", { ascending: false })
+      .order("time", { ascending: false, nullsFirst: false })
+      .limit(90),
     supabase
       .from("workout_session")
       .select("*")
@@ -61,7 +61,8 @@ export default async function DashboardPage({
   const waters = (waterRes.data ?? []) as WaterLog[];
   const supplements = (supplementRes.data ?? []) as Supplement[];
   const supplementLogs = (supplementLogRes.data ?? []) as SupplementLog[];
-  const weights = (weightRes.data ?? []) as WeightLog[];
+  const weightsDesc = (weightRes.data ?? []) as WeightLog[];
+  const weights = weightsDesc.slice().reverse(); // 오래된 → 최신 순
   const workouts = (workoutRes.data ?? []) as WorkoutSession[];
   const condition = ((conditionRes.data ?? []) as ConditionLog[])[0] ?? null;
 
@@ -70,7 +71,7 @@ export default async function DashboardPage({
   const takenIds = new Set(supplementLogs.map((l) => l.supplement_id));
 
   const recentWeights = weights.slice(-30).map((w) => ({ date: w.date, value: Number(w.weight_kg) }));
-  const latestWeight = weights.length > 0 ? weights[weights.length - 1] : null;
+  const latestWeight = weightsDesc.length > 0 ? weightsDesc[0] : null;
   const firstWeight = weights.length > 0 ? weights[0] : null;
   const targetWeight = profileNumber(profile, "target_weight_kg");
   const startWeight = profileNumber(profile, "current_weight_kg");
