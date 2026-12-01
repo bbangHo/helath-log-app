@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { BottomNav, SideNav } from "@/components/nav";
+import { SideNav, TopNav } from "@/components/nav";
 import { SetupNotice } from "@/components/setup-notice";
 import { loadPageSession } from "@/lib/session";
 
@@ -15,11 +15,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen">
       <SideNav email={session.user.email ?? ""} />
       <div className="min-w-0 flex-1">
+        <TopNav />
         <div className="mx-auto w-full max-w-2xl px-4 pb-24 pt-5 sm:px-6 lg:max-w-3xl lg:pb-12 lg:pt-8">
           {children}
         </div>
       </div>
-      <BottomNav />
     </div>
   );
 }

@@ -28,6 +28,7 @@ const items = [
   {
     href: "/body",
     label: "체중·컨디션",
+    mobileLabel: "신체",
     icon: (
       <path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6" />
     ),
@@ -62,6 +63,7 @@ export function SideNav({ email }: { email: string }) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                 active
                   ? "bg-brand-50 text-brand-700"
@@ -91,25 +93,38 @@ export function SideNav({ email }: { email: string }) {
   );
 }
 
-export function BottomNav() {
+/**
+ * 모바일 메뉴는 화면 아래가 아니라 상단(헤더 아래) 고정 탭 바로 둔다.
+ * 하단 고정 바는 모바일 브라우저의 홈 인디케이터, 외부 서비스가 주입하는
+ * 우측 하단 플로팅 위젯(예: Netlify 배지·HUD)과 겹쳐 탭이 눌리지 않을 수 있고,
+ * 상단 고정 바는 그런 요소와 겹칠 일이 없다.
+ */
+export function TopNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden">
-      <div className="mx-auto flex max-w-xl items-stretch justify-between px-2 pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="주요 메뉴"
+      className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur lg:hidden"
+    >
+      <div className="mx-auto flex max-w-2xl items-stretch gap-1 px-1.5">
         {items.map((item) => {
           const active = isActive(pathname, item.href);
+          const label = "mobileLabel" in item && item.mobileLabel ? item.mobileLabel : item.label;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition ${
-                active ? "text-brand-600" : "text-slate-400"
+              aria-current={active ? "page" : undefined}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition ${
+                active
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-slate-400 hover:text-slate-600"
               }`}
             >
               <svg
                 viewBox="0 0 24 24"
-                className="h-5 w-5"
+                className="h-5 w-5 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.7"
@@ -118,7 +133,7 @@ export function BottomNav() {
               >
                 {item.icon}
               </svg>
-              {item.label}
+              <span className="w-full truncate text-center leading-none">{label}</span>
             </Link>
           );
         })}
