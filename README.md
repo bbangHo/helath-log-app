@@ -1,0 +1,176 @@
+# Health Log — 식단 · 운동 · 체중 · 컨디션 기록 웹앱
+
+구글 시트 **「Health Log DB」** 의 스키마와 초기 데이터를 그대로 옮겨 만든 **Next.js + Supabase** 웹앱입니다.
+영호 님과 친구 1명, **두 명의 계정**이 각자 로그인해 **서로의 기록이 보이지 않는** 구조입니다.
+
+- **프레임워크**: Next.js 15 (App Router, TypeScript, Server Actions) + Tailwind CSS
+- **백엔드**: Supabase (PostgreSQL + Auth + Row Level Security)
+- **배포**: Vercel
+
+---
+
+## 1. 화면
+
+| 경로 | 내용 |
+| --- | --- |
+| `/` | **종합 대시보드** — 오늘의 칼로리·탄단지·수분 목표 대비 현황, 체중 추이(실측만), 영양제 복용 체크, 최근 운동, 오늘 컨디션 |
+| `/meals` | **식단 & 섭취 계획** — 날짜별 식단 기록 추가/조회/삭제, `섭취 계획` 탭 분리(예정/완료/취소) |
+| `/workouts` | **운동 기록** — 세션 목록·추가·삭제, 세션 상세에서 종목/세트/무게/횟수 입력 |
+| `/workouts/[sessionId]` | 세션 상세 — 1:N 운동 상세(세트) 관리, 총 볼륨 계산 |
+| `/body` | **체중 & 컨디션** — 실측/추정·측정 조건 구분 체중 기록, 수면·에너지·피로·통증·소화 컨디션 |
+| `/settings` | **영양제 & 목표 설정** — 프로필·일일 영양 목표 수정, 영양제 활성/추가/삭제, 관리 정책 확인, 계정 |
+| `/onboarding` | **첫 로그인 프로필 입력** — 친구 계정이 처음 로그인하면 자동으로 이 화면으로 이동 |
+| `/login` | 이메일/비밀번호 로그인 · 회원가입 |
+
+### 기록 규칙 (원본 시트의 「운동 및 식단 관리 정책」 반영)
+
+- 식단을 기록하지 않은 날의 영양소는 **0이 아니라 "미기록"** 으로 표시하고, 평균 계산에서 제외합니다.
+- **섭취 계획은 실제 섭취 통계에 포함하지 않습니다.**
+- 체중은 **실측/추정**과 **측정 조건(공복·식후·운동후·취침전·기타)** 을 구분해 저장하고, 대시보드의 "최근 체중"은 **실측만** 사용합니다.
+- 모든 날짜·시각은 **KST(Asia/Seoul)** 기준이며, 기록 ID는 `{접두어}-YYYYMMDD-NNN` 규칙으로 채번합니다.
+
+---
+
+## 2. 처음 설정하기
+
+### 2-1. Supabase 프로젝트 만들기
+
+1. <https://supabase.com> 에서 **New project** 를 만듭니다. (Region: `Northeast Asia (Seoul)` 권장)
+2. **Project Settings → API** 에서
+   - `Project URL`
+   - `anon public` key
+   를 복사합니다.
+
+### 2-2. 스키마와 시드 실행
+
+**SQL Editor → New query** 에서 아래 순서로 실행합니다.
+
+1. `supabase/schema.sql` — 12개 테이블 + ENUM + 인덱스 + **RLS 정책** 생성
+2. 앱에서 **영호 님 계정으로 먼저 회원가입** (또는 Dashboard → Authentication → Users → Add user)
+3. `supabase/seed.sql` — 파일 첫 부분의 `v_email` 을 영호 님 로그인 이메일로 바꾼 뒤 실행
+   - 프로필(177cm / 95.6kg / 목표 75.6kg), 영양 목표(2,100kcal / 탄225·단155·지60 / 수분2,500ml),
+     영양제(`판티오 60+ 에너지 올인원`), 2026-11-30 체중 95.6kg, 관리 정책 7개가 들어갑니다.
+   - 여러 번 실행해도 안전합니다(upsert).
+
+### 2-3. 이메일 인증 설정 (2명 전용 앱 권장 설정)
+
+**Authentication → Providers → Email**
+
+- `Enable email provider` : 켜기
+- `Confirm email` : **끄기** (두 사람만 쓰는 앱이므로 가입 즉시 로그인)
+- `Allow new users to sign up` : 켜기 (친구가 직접 가입)
+
+`Confirm email` 을 켜 두면 인증 링크를 눌러야 로그인되며, 그때 리다이렉트 URL이 필요합니다.
+**Authentication → URL Configuration** 에 다음을 추가하세요.
+
+- `Site URL`: 로컬은 `http://localhost:3000`, 배포 후에는 `https://<프로젝트>.vercel.app`
+- `Redirect URLs`: 위 주소 + `/auth/callback` (예: `http://localhost:3000/auth/callback`)
+
+### 2-4. 로컬 실행
+
+```bash
+cp .env.example .env.local        # 값을 채웁니다
+npm install
+npm run dev                       # http://localhost:3000
+```
+
+`.env.local`
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGci...
+# NEXT_PUBLIC_ALLOW_SIGNUP=false   # 초대 전용으로 쓰고 싶을 때 회원가입 UI 숨김
+```
+
+### 2-5. Vercel 배포
+
+1. 이 저장소를 GitHub 에 올린 뒤 Vercel 에서 **Import** 합니다.
+2. **Environment Variables** 에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 를 넣습니다.
+3. Deploy 후, Supabase **Authentication → URL Configuration** 의 `Site URL` / `Redirect URLs` 를 배포 도메인으로 바꿉니다.
+
+---
+
+## 3. 멀티 유저 구조 (영호 님 + 친구 1명)
+
+### 3-1. 계정
+
+- 두 사람이 각각 이메일/비밀번호로 **회원가입**하면 Supabase Auth 사용자가 2개 생깁니다.
+- 친구는 처음 로그인하면 `/onboarding` 으로 이동해 **키·현재 체중·목표 체중·활동 수준**을 입력하고,
+  그 값에서 계산된 **일일 영양 목표 추천값**(Mifflin-St Jeor 기반)을 그대로 쓰거나 고칠 수 있습니다.
+
+### 3-2. 데이터 분리
+
+- 모든 사용자 데이터 테이블에 `user_id uuid not null references auth.users(id) on delete cascade` 가 있습니다.
+- 12개 테이블 전부 **RLS 활성화** + `auth.uid() = user_id` 조건의 SELECT/INSERT/UPDATE/DELETE 정책이 걸려 있습니다.
+  - 앱은 `anon` 키로 동작하지만, 로그인한 본인 행 외에는 **읽지도 쓰지도 못합니다.**
+  - `anon` 역할은 테이블 권한 자체가 회수되어 비로그인 상태에서는 아무 데이터도 조회되지 않습니다.
+- `workout_set` 은 `(user_id, session_id)` 복합 외래키로 세션에 연결되어, 다른 사람 세션에 세트를 붙일 수 없습니다.
+
+### 3-3. 테이블
+
+| 원본 시트 | 테이블 | 비고 |
+| --- | --- | --- |
+| 식단 기록 | `meal_log` | PK `(user_id, id)` |
+| 체중 기록 | `weight_log` | 실측/추정 + 측정 조건 필수 |
+| 운동 기록 | `workout_session` | PK `(user_id, session_id)` |
+| 운동 상세 | `workout_set` | 1:N, `on delete cascade` |
+| 컨디션 기록 | `condition_log` | |
+| 섭취 계획 | `intake_plan` | 통계 집계 제외 |
+| 건강 프로필 | `health_profile` | key-value |
+| 영양 목표 설정 | `nutrition_target` | key-value, 목표/최소/최대 |
+| 영양제 관리 | `supplement` | |
+| 운동 및 식단 관리 정책 | `health_policy` | |
+| *(앱 확장)* | `supplement_log` | 대시보드 영양제 체크, 하루 1회 unique |
+| *(앱 확장)* | `water_log` | 대시보드 수분 섭취 |
+
+> 원본 시트의 10개 테이블은 그대로 옮겼고, 대시보드의 **영양제 복용 체크**와 **수분 목표 대비 현황**을 위해
+> `supplement_log`, `water_log` 두 개를 추가했습니다.
+
+---
+
+## 4. 개발
+
+```bash
+npm run dev        # 개발 서버
+npm run build      # 프로덕션 빌드 (TypeScript 검사 포함)
+npm run typecheck  # tsc --noEmit
+```
+
+### 폴더 구조
+
+```
+src/
+  app/
+    (app)/                 # 로그인 사용자 영역 (사이드바·하단 내비게이션)
+      page.tsx             # 대시보드
+      meals/page.tsx
+      workouts/page.tsx
+      workouts/[sessionId]/page.tsx
+      body/page.tsx
+      settings/page.tsx
+    actions/               # Server Actions (auth, logs, body, workouts, settings)
+    login/page.tsx
+    onboarding/page.tsx
+    auth/callback/route.ts # 이메일 인증 콜백
+  components/              # UI, 내비게이션, 차트, 폼
+  lib/                     # supabase 클라이언트, 세션, 집계, 타입, 유틸
+  middleware.ts            # 세션 갱신 + 로그인/온보딩 가드
+supabase/
+  schema.sql
+  seed.sql
+```
+
+### 보안 참고
+
+- `service_role` 키는 앱에서 사용하지 않습니다. 모든 쿼리는 사용자 세션(anon 키 + JWT)으로 실행되고 RLS가 강제됩니다.
+- `.env.local`, `.env*.local` 은 `.gitignore` 에 포함되어 있습니다.
+
+---
+
+## 5. 다음 단계
+
+- [ ] Supabase 프로젝트 생성 → `schema.sql`, `seed.sql` 실행
+- [ ] 영호 님 계정 가입 후 시드 실행 (이메일 값 수정)
+- [ ] 친구 계정 가입 → 온보딩에서 프로필·목표 입력
+- [ ] Vercel 배포 및 Supabase Redirect URL 설정
+- [ ] (선택) 구글 시트의 기존 기록을 마이그레이션하려면 `meal_log` 등에 `user_id` 를 포함해 import
