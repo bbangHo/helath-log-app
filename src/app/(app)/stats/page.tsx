@@ -146,8 +146,17 @@ export default async function StatsPage({
 
   const weeks = summary.totalDays / 7;
   const perWeekWeight =
-    summary.weight && weeks >= 0.5 ? round1(summary.weight.delta / Math.max(weeks, 1 / 7)) : null;
+    summary.weight && summary.weight.days > 0
+      ? round1(summary.weight.delta / Math.max(summary.weight.days / 7, 1 / 7))
+      : null;
   const workoutPerWeek = weeks > 0 ? round1(summary.workoutCount / Math.max(weeks, 1)) : null;
+
+  // 기록이 없는 앞쪽 주는 그래프·리포트에서 뺀다(0으로 채우지 않음).
+  const firstDataIndex = points.findIndex(
+    (p) => p.calories !== null || p.measured !== null || p.estimated !== null || p.workoutCount > 0,
+  );
+  const dataStart = firstDataIndex >= 0 ? points[firstDataIndex].date : null;
+  const reportBuckets = dataStart ? buckets.filter((bucket) => bucket.end >= dataStart) : [];
 
   const noData =
     weights.length === 0 && meals.length === 0 && workouts.length === 0 && conditions.length === 0;
@@ -312,7 +321,7 @@ export default async function StatsPage({
             {correlation.slopeKgPer100kcal !== null ? (
               <>
                 {" · "}섭취가 100kcal 많았던 구간은 체중 변화가{" "}
-                {fmt(correlation.slopeKgPer100kcal, 2)}kg 더{" "}
+                {fmt(correlation.slopeKgPer100kcal, Math.abs(correlation.slopeKgPer100kcal) < 0.1 ? 3 : 2)}kg 더{" "}
                 {correlation.slopeKgPer100kcal >= 0 ? "높았습니다" : "낮았습니다"}.
               </>
             ) : null}
@@ -338,8 +347,9 @@ export default async function StatsPage({
         <Card>
           <CardTitle title="주간 운동 횟수" hint="주 단위로 묶은 운동 세션 수" />
           <WeeklyBars
-            items={buckets.map((b) => ({ label: b.label.split("~")[0], value: b.workouts }))}
+            items={reportBuckets.map((b) => ({ label: b.label.split("~")[0], value: b.workouts }))}
             unit="회"
+            label="주간 운동"
           />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Stat label="총 운동 시간" value={`${fmt(points.reduce((a, p) => a + (p.durationMin ?? 0), 0))}분`} />
@@ -369,7 +379,7 @@ export default async function StatsPage({
 
       <Card>
         <CardTitle title="주간 리포트" hint="주 단위 섭취·체중·운동 요약 (최근 8주)" />
-        {buckets.length === 0 ? (
+        {reportBuckets.length === 0 ? (
           <EmptyState>표시할 주간 데이터가 없습니다</EmptyState>
         ) : (
           <div className="overflow-x-auto">
@@ -384,7 +394,7 @@ export default async function StatsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {buckets.slice(-8).map((bucket) => (
+                {reportBuckets.slice(-8).map((bucket) => (
                   <tr key={bucket.start}>
                     <td className="whitespace-nowrap px-2 py-1.5 text-slate-600">{bucket.label}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-right text-slate-700">
