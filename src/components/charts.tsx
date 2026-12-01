@@ -514,7 +514,7 @@ export function WeeklyBars({
   const color = tone === "sky" ? COLOR.sky : COLOR.brand;
 
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label={`${label ?? "주간"} ${unit} 막대 그래프`}>
+    <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label={`${label ?? "주간"} 막대 그래프`}>
       <line x1={padL} x2={W - padR} y1={padT + innerH} y2={padT + innerH} stroke={COLOR.grid} />
       {items.map((item, i) => {
         const h = (item.value / max) * innerH;

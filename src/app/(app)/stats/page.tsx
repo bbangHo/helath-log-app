@@ -145,18 +145,20 @@ export default async function StatsPage({
   };
 
   const weeks = summary.totalDays / 7;
-  const perWeekWeight =
-    summary.weight && summary.weight.days > 0
-      ? round1(summary.weight.delta / Math.max(summary.weight.days / 7, 1 / 7))
-      : null;
-  const workoutPerWeek = weeks > 0 ? round1(summary.workoutCount / Math.max(weeks, 1)) : null;
-
   // 기록이 없는 앞쪽 주는 그래프·리포트에서 뺀다(0으로 채우지 않음).
   const firstDataIndex = points.findIndex(
     (p) => p.calories !== null || p.measured !== null || p.estimated !== null || p.workoutCount > 0,
   );
   const dataStart = firstDataIndex >= 0 ? points[firstDataIndex].date : null;
   const reportBuckets = dataStart ? buckets.filter((bucket) => bucket.end >= dataStart) : [];
+
+  // 주당 평균은 선택한 기간(예: 90일)이 아니라 실제 기록이 있는 구간으로 나눈다.
+  const activeWeeks = Math.max(dataStart ? eachDate(dataStart, today).length / 7 : weeks, 1 / 7);
+  const perWeekWeight =
+    summary.weight && summary.weight.days > 0
+      ? round1(summary.weight.delta / Math.max(summary.weight.days / 7, 1 / 7))
+      : null;
+  const workoutPerWeek = round1(summary.workoutCount / activeWeeks);
 
   const noData =
     weights.length === 0 && meals.length === 0 && workouts.length === 0 && conditions.length === 0;
