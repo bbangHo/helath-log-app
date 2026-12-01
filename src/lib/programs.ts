@@ -3,9 +3,12 @@ import { addDays, todayKST } from "@/lib/utils";
 
 /** 2026-12-01(화) → 2 (월=1 … 일=7) */
 export function weekdayOf(date: string): number {
-  const d = new Date(`${date}T00:00:00+09:00`);
-  const day = d.getUTCDay(); // 0=일
-  return day === 0 ? 7 : day;
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return 1;
+  // 날짜 문자열의 연·월·일을 그대로 UTC로 옮겨 요일을 구한다.
+  // (+09:00 문자열에 getUTCDay 를 쓰면 00:00 KST 가 전날 15:00 UTC 라 하루씩 밀린다)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
 }
 
 export function weekdayLabel(weekday: number): string {

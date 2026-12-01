@@ -280,9 +280,9 @@ export function weeklyBuckets(points: DayPoint[]): WeeklyBucket[] {
 
 function weekKey(date: string): string {
   // 그 주의 월요일 날짜를 키로 쓴다 (KST 기준 날짜 문자열)
-  const d = new Date(`${date}T00:00:00+09:00`);
-  const day = d.getUTCDay(); // 0=일
-  const diff = day === 0 ? -6 : 1 - day;
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=일
+  const diff = weekday === 0 ? -6 : 1 - weekday;
   return addDays(date, diff);
 }
 
