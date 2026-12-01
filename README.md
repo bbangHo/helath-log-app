@@ -158,7 +158,7 @@ npm run typecheck  # tsc --noEmit
 ```
 src/
   app/
-    (app)/                 # 로그인 사용자 영역 (사이드바·상단 탭 내비게이션)
+    (app)/                 # 로그인 사용자 영역 (사이드바·모바일 하단 탭 내비게이션)
       page.tsx             # 대시보드
       meals/page.tsx
       workouts/page.tsx
