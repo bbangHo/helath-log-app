@@ -27,6 +27,13 @@ const items = [
     ),
   },
   {
+    href: "/programs",
+    label: "프로그램",
+    icon: (
+      <path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2Zm0 4h8M8 12h5" />
+    ),
+  },
+  {
     href: "/stats",
     label: "통계",
     icon: (
@@ -102,20 +109,20 @@ export function SideNav({ email }: { email: string }) {
 }
 
 /**
- * 모바일 메뉴는 화면 아래가 아니라 상단(헤더 아래) 고정 탭 바로 둔다.
- * 하단 고정 바는 모바일 브라우저의 홈 인디케이터, 외부 서비스가 주입하는
- * 우측 하단 플로팅 위젯(예: Netlify 배지·HUD)과 겹쳐 탭이 눌리지 않을 수 있고,
- * 상단 고정 바는 그런 요소와 겹칠 일이 없다.
+ * 모바일 메뉴는 화면 맨 아래 고정 탭 바로 둔다(데스크톱은 좌측 SideNav).
+ * 7개 탭이 384px 폭에서도 한 줄에 들어가도록 짧은 라벨(mobileLabel)과
+ * 10px 글자·20px 아이콘·균등 flex-1 분배를 쓰고, 라벨은 truncate로 잘림을 막는다.
+ * iOS 홈 인디케이터는 safe-area-inset-bottom 패딩으로 비켜 준다.
  */
-export function TopNav() {
+export function BottomNav() {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="주요 메뉴"
-      className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <div className="mx-auto flex max-w-2xl items-stretch gap-1 px-1.5">
+      <div className="mx-auto flex max-w-xl items-stretch px-1">
         {items.map((item) => {
           const active = isActive(pathname, item.href);
           const label = "mobileLabel" in item && item.mobileLabel ? item.mobileLabel : item.label;
@@ -124,12 +131,16 @@ export function TopNav() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition ${
-                active
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-slate-400 hover:text-slate-600"
+              className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 py-1.5 text-[10px] font-medium leading-none transition ${
+                active ? "text-brand-600" : "text-slate-400 active:text-slate-600"
               }`}
             >
+              <span
+                aria-hidden
+                className={`absolute inset-x-3 top-0 h-0.5 rounded-full ${
+                  active ? "bg-brand-500" : "bg-transparent"
+                }`}
+              />
               <svg
                 viewBox="0 0 24 24"
                 className="h-5 w-5 shrink-0"
@@ -141,7 +152,7 @@ export function TopNav() {
               >
                 {item.icon}
               </svg>
-              <span className="w-full truncate text-center leading-none">{label}</span>
+              <span className="w-full truncate text-center">{label}</span>
             </Link>
           );
         })}
