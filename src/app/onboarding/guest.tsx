@@ -30,7 +30,12 @@ export function OnboardingGuest() {
           지금 입력한 값은 이 브라우저에만 저장됩니다. 나중에 로그인하거나 회원가입하면 그대로 계정으로 옮겨 드립니다.
         </p>
       </div>
-      <OnboardingForm email="게스트 모드 (브라우저 저장)" action={action} submitLabel="게스트로 시작하기" />
+      <OnboardingForm
+        email="게스트 모드 (브라우저 저장)"
+        action={action}
+        submitLabel="게스트로 시작하기"
+        footerNote="저장하면 이 브라우저에 기록이 남습니다. 로그인·회원가입하면 그때까지의 기록을 계정으로 옮겨 드립니다."
+      />
       <p className="pb-6 text-center text-[11px] leading-relaxed text-slate-400">
         <Link href="/login" className="text-brand-600 underline">
           로그인 · 회원가입

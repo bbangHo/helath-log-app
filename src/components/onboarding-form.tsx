@@ -17,11 +17,13 @@ export function OnboardingForm({
   email,
   action = completeOnboarding,
   submitLabel = "시작하기",
+  footerNote = "저장하면 이 계정에만 보이는 개인 데이터 공간이 만들어집니다. 다른 계정의 기록은 보이지 않습니다.",
 }: {
   email: string;
   /** 게스트 모드에서는 브라우저 저장 동작이 들어온다 */
   action?: (prev: OnboardingState, formData: FormData) => Promise<OnboardingState>;
   submitLabel?: string;
+  footerNote?: string;
 }) {
   const [gender, setGender] = useState("남성");
   const [birthDate, setBirthDate] = useState("2000-01-01");
@@ -189,9 +191,7 @@ export function OnboardingForm({
       <SubmitButton className="w-full py-3" pendingLabel="저장 중… (몇 초 걸릴 수 있습니다)">
         {submitLabel}
       </SubmitButton>
-      <p className="pb-6 text-center text-[11px] leading-relaxed text-slate-400">
-        저장하면 이 계정에만 보이는 개인 데이터 공간이 만들어집니다. 다른 계정의 기록은 보이지 않습니다.
-      </p>
+      <p className="pb-6 text-center text-[11px] leading-relaxed text-slate-400">{footerNote}</p>
     </form>
   );
 }
