@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   addSupplement,
   deleteSupplement,
@@ -14,6 +15,12 @@ import { loadPageSession } from "@/lib/session";
 import type { HealthPolicy, Supplement } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "설정",
+  description: "프로필·일일 영양 목표·영양제·계정을 관리합니다.",
+  robots: { index: false, follow: false },
+};
 
 export default async function SettingsPage({
   searchParams,

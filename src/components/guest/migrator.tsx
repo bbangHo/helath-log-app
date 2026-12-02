@@ -21,6 +21,16 @@ export function GuestMigrator() {
   const [state, setState] = useState<State>({ status: "idle" });
   const [dismissed, setDismissed] = useState(false);
   const started = useRef(false);
+  // 화면이 사라진 뒤에 도착한 응답으로 setState 하지 않기 위한 플래그.
+  // (Strict Mode 의 effect 재실행에서도 이관이 한 번만 돌도록 started 와 분리해 둔다)
+  const cancelled = useRef(false);
+
+  useEffect(() => {
+    cancelled.current = false;
+    return () => {
+      cancelled.current = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -31,6 +41,7 @@ export function GuestMigrator() {
     const tables = readGuest().tables as Record<string, unknown>;
     migrateGuestData({ tables })
       .then((result) => {
+        if (cancelled.current) return;
         if (result.ok) {
           clearGuest();
           setState({ status: "done", total: result.total });
@@ -50,6 +61,7 @@ export function GuestMigrator() {
         setState({ status: "error", message: result.message });
       })
       .catch((error: unknown) => {
+        if (cancelled.current) return;
         setState({ status: "error", message: error instanceof Error ? error.message : undefined });
       });
   }, [router]);

@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
 import { SetupNotice } from "@/components/setup-notice";
 import { allowSignup, isSupabaseConfigured } from "@/lib/env";
+
+export const metadata: Metadata = {
+  title: "로그인",
+  description: "Health Log 로그인 · 회원가입. 게스트로 쌓은 기록은 로그인하면 계정으로 옮겨집니다.",
+  robots: { index: false, follow: false },
+};
 
 export default async function LoginPage({
   searchParams,

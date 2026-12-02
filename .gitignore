@@ -32,3 +32,6 @@ yarn-error.log*
 
 # local run logs
 *.log
+
+# local build leftovers (NFS busy files)
+/.next-stale-build/

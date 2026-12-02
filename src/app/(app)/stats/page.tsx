@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { StatsGuest } from "@/app/(app)/stats/guest";
 import { StatsView } from "@/app/(app)/stats/view";
 import { SetupNotice } from "@/components/setup-notice";
@@ -8,6 +9,11 @@ import type { ConditionLog, MealLog, WeightLog, WorkoutSession, WorkoutSet } fro
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "통계",
+  description: "기간별 체중 추이·평균 섭취·운동 횟수와 식단→체중 상관관계를 봅니다.",
+};
 
 export default async function StatsPage({
   searchParams,

@@ -1,5 +1,4 @@
-"use client";
-
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import {
   Badge,
@@ -46,6 +45,9 @@ export function WorkoutDetailView({
     else groups.push({ order: s.exercise_order, name: s.exercise_name, bodyPart: s.body_part, sets: [s] });
   }
 
+  /** 종목 묶음의 key — 첫 세트의 고유 id를 쓴다(같은 종목명이 요일마다 반복되어도 충돌하지 않는다) */
+  const groupKey = (g: { sets: WorkoutSet[] }) => g.sets[0]?.id ?? g.sets[0]?.exercise_name ?? "group";
+
   const totalVolume = data.sets.reduce(
     (acc, s) => acc + Number(s.weight_kg ?? 0) * Number(s.reps ?? 0),
     0,
@@ -91,7 +93,7 @@ export function WorkoutDetailView({
         ) : (
           <div className="space-y-4">
             {groups.map((g) => (
-              <div key={`${g.order}-${g.name}`}>
+              <div key={groupKey(g)}>
                 <div className="mb-1.5 flex items-center gap-2">
                   <span className="text-xs font-semibold text-slate-700">
                     {g.order}. {g.name}
@@ -102,12 +104,14 @@ export function WorkoutDetailView({
                   <table className="w-full text-[11px]">
                     <thead className="bg-slate-50 text-slate-500">
                       <tr>
-                        <th className="px-2 py-1.5 text-left font-medium">세트</th>
-                        <th className="px-2 py-1.5 text-right font-medium">무게</th>
-                        <th className="px-2 py-1.5 text-right font-medium">횟수</th>
-                        <th className="px-2 py-1.5 text-right font-medium">시간</th>
-                        <th className="px-2 py-1.5 text-right font-medium">거리</th>
-                        <th className="px-2 py-1.5"></th>
+                        <th scope="col" className="px-2 py-1.5 text-left font-medium">세트</th>
+                        <th scope="col" className="px-2 py-1.5 text-right font-medium">무게</th>
+                        <th scope="col" className="px-2 py-1.5 text-right font-medium">횟수</th>
+                        <th scope="col" className="px-2 py-1.5 text-right font-medium">시간</th>
+                        <th scope="col" className="px-2 py-1.5 text-right font-medium">거리</th>
+                        <th scope="col" className="px-2 py-1.5">
+                          <span className="sr-only">삭제</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -191,14 +195,14 @@ export function WorkoutDetailView({
                 <input name="memo" className={inputClass} />
               </Field>
             </div>
-            <button type="submit" className={`${buttonPrimary} w-full`}>
+            <button type="submit" className={cn(buttonPrimary, "w-full")}>
               세트 저장
             </button>
           </form>
         </details>
       </Card>
 
-      <Link href="/workouts" className={`${buttonGhost} w-full`}>
+      <Link href="/workouts" className={cn(buttonGhost, "w-full")}>
         목록으로
       </Link>
     </div>

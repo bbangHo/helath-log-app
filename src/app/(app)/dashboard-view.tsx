@@ -1,6 +1,5 @@
-"use client";
-
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { WeightGuide } from "@/components/weight-guide";
 import { WeightSparkline } from "@/components/weight-sparkline";
 import { Badge, Card, CardTitle, EmptyState, ProgressBar, Stat, buttonGhost } from "@/components/ui";
@@ -99,7 +98,7 @@ export function DashboardView({
       ) : null}
 
       {data.activeProgram ? (
-        <Card className="!bg-brand-50/60 !border-brand-100">
+        <Card className="border-brand-100 bg-brand-50/60">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-brand-700">진행 중인 프로그램</p>
@@ -198,7 +197,11 @@ export function DashboardView({
                 <input type="hidden" name="date" value={today} />
                 <input type="hidden" name="amount_ml" value={amount} />
                 <input type="hidden" name="redirect_to" value="/" />
-                <button type="submit" className={`${buttonGhost} w-full text-xs`}>
+                <button
+                  type="submit"
+                  aria-label={`수분 ${amount}ml 추가`}
+                  className={cn(buttonGhost, "w-full text-xs")}
+                >
                   +{amount}ml
                 </button>
               </form>
@@ -256,7 +259,12 @@ export function DashboardView({
               return (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <p className={`truncate text-sm font-medium ${taken ? "text-slate-400 line-through" : "text-slate-800"}`}>
+                    <p
+                      className={cn(
+                        "truncate text-sm font-medium",
+                        taken ? "text-slate-400 line-through" : "text-slate-800",
+                      )}
+                    >
                       {s.name}
                     </p>
                     <p className="text-[11px] text-slate-400">
@@ -270,11 +278,13 @@ export function DashboardView({
                     <input type="hidden" name="redirect_to" value="/" />
                     <button
                       type="submit"
-                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={taken}
+                      className={cn(
+                        "inline-flex min-h-[36px] items-center rounded-xl px-3 text-xs font-semibold transition",
                         taken
                           ? "bg-brand-50 text-brand-700"
-                          : "border border-slate-200 text-slate-500 hover:bg-slate-50"
-                      }`}
+                          : "border border-slate-200 text-slate-500 hover:bg-slate-50",
+                      )}
                     >
                       {taken ? "복용 완료" : "체크"}
                     </button>

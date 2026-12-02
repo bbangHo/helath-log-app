@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -27,9 +26,3 @@ export async function loadPageSession(): Promise<{
   return { configured: true, session: { supabase, user } };
 }
 
-/** 로그인 필수 페이지/액션용. 미로그인 시 /login 으로 보낸다. */
-export async function requireSession(): Promise<Session> {
-  const { session } = await loadPageSession();
-  if (!session) redirect("/login");
-  return session;
-}

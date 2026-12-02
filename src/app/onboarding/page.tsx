@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/onboarding-form";
 import { GuestMigrator } from "@/components/guest/migrator";
 import { SetupNotice } from "@/components/setup-notice";
 import { OnboardingGuest } from "@/app/onboarding/guest";
 import { loadPageSession } from "@/lib/session";
+
+export const metadata: Metadata = {
+  title: "프로필 설정",
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 

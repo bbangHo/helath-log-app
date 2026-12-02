@@ -1,6 +1,5 @@
-"use client";
-
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { DateNav } from "@/components/date-nav";
 import {
   Badge,
@@ -147,7 +146,7 @@ export function MealsView({ data, actions }: { data: MealsData; actions: MealsAc
                 <Field label="메모">
                   <input name="memo" className={inputClass} />
                 </Field>
-                <button type="submit" className={`${buttonPrimary} w-full`}>
+                <button type="submit" className={cn(buttonPrimary, "w-full")}>
                   저장
                 </button>
               </form>
@@ -255,7 +254,7 @@ export function MealsView({ data, actions }: { data: MealsData; actions: MealsAc
                 <Field label="메모">
                   <input name="memo" className={inputClass} />
                 </Field>
-                <button type="submit" className={`${buttonPrimary} w-full`}>
+                <button type="submit" className={cn(buttonPrimary, "w-full")}>
                   계획 저장
                 </button>
               </form>
@@ -275,7 +274,9 @@ export function MealsView({ data, actions }: { data: MealsData; actions: MealsAc
                   <li key={p.id} className="flex items-start justify-between gap-2 py-2.5">
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800">
-                        <span className={`truncate ${p.status === "취소" ? "text-slate-400 line-through" : ""}`}>{p.food_name}</span>
+                        <span className={cn("truncate", p.status === "취소" && "text-slate-400 line-through")}>
+                          {p.food_name}
+                        </span>
                         <Badge tone={p.status === "완료" ? "brand" : p.status === "취소" ? "slate" : "sky"}>
                           {p.status}
                         </Badge>
@@ -322,10 +323,10 @@ export function MealsView({ data, actions }: { data: MealsData; actions: MealsAc
       )}
 
       <div className="flex gap-2">
-        <Link href={`/body?date=${date}`} className={`${buttonGhost} flex-1`}>
+        <Link href={`/body?date=${date}`} className={cn(buttonGhost, "flex-1")}>
           체중·컨디션 기록
         </Link>
-        <Link href={`/workouts?date=${date}`} className={`${buttonGhost} flex-1`}>
+        <Link href={`/workouts?date=${date}`} className={cn(buttonGhost, "flex-1")}>
           운동 기록
         </Link>
       </div>

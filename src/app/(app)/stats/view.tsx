@@ -1,8 +1,7 @@
-"use client";
-
 import Link from "next/link";
 import { DietWeightChart, MacroEnergyChart, WeeklyBars, WeightChart } from "@/components/charts";
 import { Badge, Card, CardTitle, EmptyState, Stat } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import type { ProfileMap, TargetMap } from "@/lib/queries";
 import {
   buildSeries,
@@ -155,9 +154,13 @@ export function StatsView({ data }: { data: StatsData }) {
             <Link
               key={String(item.key)}
               href={`/stats?range=${item.key}`}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                range === item.key ? "bg-white text-brand-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
-              }`}
+              aria-current={range === item.key ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs font-semibold transition",
+                range === item.key
+                  ? "bg-white text-brand-700 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700",
+              )}
             >
               {item.label}
             </Link>
@@ -292,7 +295,7 @@ export function StatsView({ data }: { data: StatsData }) {
         <Card>
           <CardTitle title="주간 운동 횟수" hint="주 단위로 묶은 운동 세션 수" />
           <WeeklyBars
-            items={reportBuckets.map((b) => ({ label: b.label.split("~")[0], value: b.workouts }))}
+            items={reportBuckets.map((b) => ({ id: b.start, label: b.label.split("~")[0], value: b.workouts }))}
             unit="회"
             label="주간 운동"
           />
@@ -329,13 +332,14 @@ export function StatsView({ data }: { data: StatsData }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[11px]">
+              <caption className="sr-only">주 단위 섭취·체중·운동 요약</caption>
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-left font-medium">주</th>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-right font-medium">평균 섭취</th>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-right font-medium">기록일</th>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-right font-medium">운동</th>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-right font-medium">체중 변화</th>
+                  <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-left font-medium">주</th>
+                  <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-right font-medium">평균 섭취</th>
+                  <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-right font-medium">기록일</th>
+                  <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-right font-medium">운동</th>
+                  <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-right font-medium">체중 변화</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -350,13 +354,14 @@ export function StatsView({ data }: { data: StatsData }) {
                     </td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-right text-slate-500">{bucket.workouts}회</td>
                     <td
-                      className={`whitespace-nowrap px-2 py-1.5 text-right font-medium ${
+                      className={cn(
+                        "whitespace-nowrap px-2 py-1.5 text-right font-medium",
                         bucket.weightDelta === null
                           ? "text-slate-300"
                           : bucket.weightDelta > 0
                             ? "text-rose-500"
-                            : "text-brand-700"
-                      }`}
+                            : "text-brand-700",
+                      )}
                     >
                       {bucket.weightDelta === null
                         ? "—"

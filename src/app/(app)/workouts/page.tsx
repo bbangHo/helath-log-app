@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { addWorkoutSession, deleteWorkoutSession } from "@/app/actions/workouts";
 import { WorkoutsGuest } from "@/app/(app)/workouts/guest";
 import { WorkoutsView } from "@/app/(app)/workouts/view";
@@ -7,6 +8,11 @@ import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "운동 기록",
+  description: "운동 세션과 종목·세트를 기록하고 총 볼륨을 확인합니다.",
+};
 
 export default async function WorkoutsPage({
   searchParams,

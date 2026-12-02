@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { cn } from "@/lib/cn";
 import { buttonPrimary } from "@/components/ui";
 
 /**
@@ -12,7 +13,7 @@ import { buttonPrimary } from "@/components/ui";
 export function SubmitButton({
   children,
   pendingLabel = "저장 중…",
-  className = "",
+  className,
 }: {
   children: ReactNode;
   pendingLabel?: string;
@@ -21,11 +22,16 @@ export function SubmitButton({
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={`${buttonPrimary} ${className}`}>
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      className={cn(buttonPrimary, className)}
+    >
       {pending ? (
         <>
           <span
-            aria-hidden
+            aria-hidden="true"
             className="mr-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
           />
           {pendingLabel}

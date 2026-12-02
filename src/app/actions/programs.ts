@@ -1,12 +1,27 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authed, insertWithGeneratedId, safePath, withError } from "@/lib/actions-helpers";
+import { authed, insertWithGeneratedId, parseOrRedirect, revalidateApp, safePath, withError } from "@/lib/actions-helpers";
 import { dateValue, intOrNull, numOrNull, pick, str, strOrNull } from "@/lib/form";
+import {
+  mealRuleInput,
+  programExerciseInput,
+  programInput,
+  programWeekdayInput,
+  recordId,
+  workoutDayInput,
+} from "@/lib/schemas";
 import { findTemplate } from "@/lib/program-templates";
 import { weekdayLabel, weekdayOf } from "@/lib/programs";
-import { BODY_PARTS, MEAL_TYPES, WORKOUT_CATEGORIES, type Program, type ProgramMealRule, type ProgramWorkout } from "@/lib/types";
+import {
+  BODY_PARTS,
+  MEAL_TYPES,
+  PROGRAM_KINDS,
+  WORKOUT_CATEGORIES,
+  type Program,
+  type ProgramMealRule,
+  type ProgramWorkout,
+} from "@/lib/types";
 import { compactDate, nextRecordId } from "@/lib/ids";
 import { num, todayKST } from "@/lib/utils";
 
@@ -34,25 +49,28 @@ async function deactivateOthers(
 export async function createProgram(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=manage");
-  const name = str(formData, "name");
-  if (!name) redirect(withError(back, "프로그램 이름을 입력해 주세요."));
-
   const today = todayKST();
-  const startDate = dateValue(formData, "start_date") || today;
-  const endDate = dateValue(formData, "end_date");
+
   const weeks = intOrNull(formData, "weeks");
+  const input = parseOrRedirect(back, programInput, {
+    name: str(formData, "name"),
+    kind: pick(formData, "kind", PROGRAM_KINDS, "통합"),
+    goal_type: strOrNull(formData, "goal_type"),
+    start_date: dateValue(formData, "start_date") || today,
+    end_date: dateValue(formData, "end_date") || null,
+    weeks: weeks && weeks > 0 ? weeks : null,
+    description: strOrNull(formData, "description"),
+  });
+
+  if (input.end_date && input.end_date < input.start_date) {
+    redirect(withError(back, "종료일이 시작일보다 빠릅니다. 날짜를 확인해 주세요."));
+  }
 
   const id = await nextRecordId(supabase, "program", "id", "PROG", today);
   const { error } = await supabase.from("program").insert({
     id,
     user_id: user.id,
-    name,
-    kind: pick(formData, "kind", ["통합", "운동", "식단"] as const, "통합"),
-    goal_type: strOrNull(formData, "goal_type"),
-    start_date: startDate,
-    end_date: endDate || null,
-    weeks: weeks && weeks > 0 ? weeks : null,
-    description: strOrNull(formData, "description"),
+    ...input,
     is_active: true,
   });
 
@@ -60,15 +78,15 @@ export async function createProgram(formData: FormData) {
 
   await deactivateOthers(supabase, user.id, id);
 
-  revalidatePath("/programs");
-  revalidatePath("/");
-  redirect(`/programs?tab=plan&created=1`);
+  revalidateApp();
+  redirect("/programs?tab=plan&created=1");
 }
 
 export async function createProgramFromTemplate(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=manage");
-  const template = findTemplate(str(formData, "template"));
+  const templateKey = parseOrRedirect(back, recordId, str(formData, "template"));
+  const template = findTemplate(templateKey);
   if (!template) redirect(withError(back, "템플릿을 찾을 수 없습니다."));
 
   const today = todayKST();
@@ -147,127 +165,107 @@ export async function createProgramFromTemplate(formData: FormData) {
 
   await deactivateOthers(supabase, user.id, id);
 
-  revalidatePath("/programs");
-  revalidatePath("/");
-  redirect(`/programs?tab=today&created=1`);
+  revalidateApp();
+  redirect("/programs?tab=today&created=1");
 }
 
 export async function deleteProgram(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=manage");
-  const id = str(formData, "id");
-  if (id) {
-    const { error } = await supabase.from("program").delete().eq("user_id", user.id).eq("id", id);
-    if (error) redirect(withError(back, `프로그램 삭제 실패: ${friendlyError(error.message)}`));
-  }
-  revalidatePath("/programs");
-  revalidatePath("/");
+  const id = parseOrRedirect(back, recordId, str(formData, "id"));
+
+  const { error } = await supabase.from("program").delete().eq("user_id", user.id).eq("id", id);
+  if (error) redirect(withError(back, `프로그램 삭제 실패: ${friendlyError(error.message)}`));
+
+  revalidateApp();
   redirect(back);
 }
 
 export async function toggleProgramActive(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=manage");
-  const id = str(formData, "id");
+  const id = parseOrRedirect(back, recordId, str(formData, "id"));
   const active = str(formData, "active") === "true";
-  if (id) {
-    const { error } = await supabase
-      .from("program")
-      .update({ is_active: active })
-      .eq("user_id", user.id)
-      .eq("id", id);
-    if (error) redirect(withError(back, `프로그램 변경 실패: ${friendlyError(error.message)}`));
-    if (active) await deactivateOthers(supabase, user.id, id);
-  }
-  revalidatePath("/programs");
-  revalidatePath("/");
+
+  const { error } = await supabase
+    .from("program")
+    .update({ is_active: active })
+    .eq("user_id", user.id)
+    .eq("id", id);
+  if (error) redirect(withError(back, `프로그램 변경 실패: ${friendlyError(error.message)}`));
+  if (active) await deactivateOthers(supabase, user.id, id);
+
+  revalidateApp();
   redirect(back);
 }
 
 export async function addWorkoutDay(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=plan");
-  const programId = str(formData, "program_id");
-  const weekday = intOrNull(formData, "weekday") ?? weekdayOf(todayKST());
-  const title = str(formData, "title");
 
-  if (!programId) redirect(withError(back, "프로그램을 먼저 선택해 주세요."));
-  if (!title) redirect(withError(back, "운동 이름을 입력해 주세요."));
-
-  const id = `${programId}-W${weekday}`;
-  const { error } = await supabase.from("program_workout").insert({
-    id,
-    user_id: user.id,
-    program_id: programId,
-    weekday,
-    title,
+  const input = parseOrRedirect(back, workoutDayInput, {
+    program_id: str(formData, "program_id"),
+    weekday: intOrNull(formData, "weekday") ?? weekdayOf(todayKST()),
+    title: str(formData, "title"),
     category: pick(formData, "category", WORKOUT_CATEGORIES, "웨이트"),
     duration_min: intOrNull(formData, "duration_min"),
     note: strOrNull(formData, "note"),
   });
 
+  const { error } = await supabase.from("program_workout").insert({
+    id: `${input.program_id}-W${input.weekday}`,
+    user_id: user.id,
+    ...input,
+  });
+
   if (error) {
     const message =
       error.code === "23505"
-        ? `${weekdayLabel(weekday)}요일에는 이미 계획이 있습니다. 그 요일을 수정하려면 기존 계획을 지우고 다시 추가해 주세요.`
+        ? `${weekdayLabel(input.weekday)}요일에는 이미 계획이 있습니다. 그 요일을 수정하려면 기존 계획을 지우고 다시 추가해 주세요.`
         : friendlyError(error.message);
     redirect(withError(back, `요일 계획 저장 실패: ${message}`));
   }
 
-  revalidatePath("/programs");
+  revalidateApp();
   redirect(back);
 }
 
 export async function deleteWorkoutDay(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=plan");
-  const programId = str(formData, "program_id");
-  const weekday = intOrNull(formData, "weekday");
 
-  if (programId && weekday !== null) {
-    await supabase.from("program_exercise").delete().eq("user_id", user.id).eq("program_id", programId).eq("weekday", weekday);
-    const { error } = await supabase
-      .from("program_workout")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("program_id", programId)
-      .eq("weekday", weekday);
-    if (error) redirect(withError(back, `요일 계획 삭제 실패: ${friendlyError(error.message)}`));
-  }
+  const input = parseOrRedirect(back, programWeekdayInput, {
+    program_id: str(formData, "program_id"),
+    weekday: intOrNull(formData, "weekday"),
+  });
 
-  revalidatePath("/programs");
+  await supabase
+    .from("program_exercise")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("program_id", input.program_id)
+    .eq("weekday", input.weekday);
+
+  const { error } = await supabase
+    .from("program_workout")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("program_id", input.program_id)
+    .eq("weekday", input.weekday);
+  if (error) redirect(withError(back, `요일 계획 삭제 실패: ${friendlyError(error.message)}`));
+
+  revalidateApp();
   redirect(back);
 }
 
 export async function addProgramExercise(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=plan");
-  const programId = str(formData, "program_id");
-  const weekday = intOrNull(formData, "weekday");
-  const name = str(formData, "exercise_name");
 
-  if (!programId || weekday === null) redirect(withError(back, "프로그램과 요일을 선택해 주세요."));
-  if (!name) redirect(withError(back, "종목 이름을 입력해 주세요."));
-
-  const { data: last } = await supabase
-    .from("program_exercise")
-    .select("exercise_order")
-    .eq("user_id", user.id)
-    .eq("program_id", programId)
-    .eq("weekday", weekday)
-    .order("exercise_order", { ascending: false })
-    .limit(1);
-
-  const nextOrder = last && last.length > 0 ? Number(last[0].exercise_order ?? 0) + 1 : 1;
-  const id = `${programId}-W${weekday}-E${nextOrder}-${Math.floor(Math.random() * 900 + 100)}`;
-
-  const { error } = await supabase.from("program_exercise").insert({
-    id,
-    user_id: user.id,
-    program_id: programId,
-    weekday,
-    exercise_order: nextOrder,
-    exercise_name: name,
+  const input = parseOrRedirect(back, programExerciseInput, {
+    program_id: str(formData, "program_id"),
+    weekday: intOrNull(formData, "weekday"),
+    exercise_name: str(formData, "exercise_name"),
     body_part: str(formData, "body_part") ? pick(formData, "body_part", BODY_PARTS, "가슴") : null,
     target_sets: intOrNull(formData, "target_sets"),
     target_reps: intOrNull(formData, "target_reps"),
@@ -276,48 +274,51 @@ export async function addProgramExercise(formData: FormData) {
     memo: strOrNull(formData, "memo"),
   });
 
+  const { data: last } = await supabase
+    .from("program_exercise")
+    .select("exercise_order")
+    .eq("user_id", user.id)
+    .eq("program_id", input.program_id)
+    .eq("weekday", input.weekday)
+    .order("exercise_order", { ascending: false })
+    .limit(1);
+
+  const nextOrder = last && last.length > 0 ? Number(last[0].exercise_order ?? 0) + 1 : 1;
+  const id = `${input.program_id}-W${input.weekday}-E${nextOrder}-${Math.floor(Math.random() * 900 + 100)}`;
+
+  const { error } = await supabase.from("program_exercise").insert({
+    id,
+    user_id: user.id,
+    ...input,
+    exercise_order: nextOrder,
+  });
+
   if (error) redirect(withError(back, `종목 저장 실패: ${friendlyError(error.message)}`));
 
-  revalidatePath("/programs");
+  revalidateApp();
   redirect(back);
 }
 
 export async function deleteProgramExercise(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=plan");
-  const id = str(formData, "id");
-  if (id) {
-    const { error } = await supabase.from("program_exercise").delete().eq("user_id", user.id).eq("id", id);
-    if (error) redirect(withError(back, `종목 삭제 실패: ${friendlyError(error.message)}`));
-  }
-  revalidatePath("/programs");
+  const id = parseOrRedirect(back, recordId, str(formData, "id"));
+
+  const { error } = await supabase.from("program_exercise").delete().eq("user_id", user.id).eq("id", id);
+  if (error) redirect(withError(back, `종목 삭제 실패: ${friendlyError(error.message)}`));
+
+  revalidateApp();
   redirect(back);
 }
 
 export async function addMealRule(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=diet");
-  const programId = str(formData, "program_id");
-  const foodName = str(formData, "food_name");
 
-  if (!programId) redirect(withError(back, "프로그램을 먼저 선택해 주세요."));
-  if (!foodName) redirect(withError(back, "식단 내용을 입력해 주세요."));
-
-  const { count } = await supabase
-    .from("program_meal_rule")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .eq("program_id", programId);
-
-  const index = (count ?? 0) + 1;
-  const id = `${programId}-M${index}-${Math.floor(Math.random() * 900 + 100)}`;
-
-  const { error } = await supabase.from("program_meal_rule").insert({
-    id,
-    user_id: user.id,
-    program_id: programId,
+  const input = parseOrRedirect(back, mealRuleInput, {
+    program_id: str(formData, "program_id"),
     meal_type: pick(formData, "meal_type", MEAL_TYPES, "아침"),
-    food_name: foodName,
+    food_name: str(formData, "food_name"),
     calories_kcal: numOrNull(formData, "calories_kcal"),
     carbs_g: numOrNull(formData, "carbs_g"),
     protein_g: numOrNull(formData, "protein_g"),
@@ -325,21 +326,36 @@ export async function addMealRule(formData: FormData) {
     memo: strOrNull(formData, "memo"),
   });
 
+  const { count } = await supabase
+    .from("program_meal_rule")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("program_id", input.program_id);
+
+  const index = (count ?? 0) + 1;
+  const id = `${input.program_id}-M${index}-${Math.floor(Math.random() * 900 + 100)}`;
+
+  const { error } = await supabase.from("program_meal_rule").insert({
+    id,
+    user_id: user.id,
+    ...input,
+  });
+
   if (error) redirect(withError(back, `식단 규칙 저장 실패: ${friendlyError(error.message)}`));
 
-  revalidatePath("/programs");
+  revalidateApp();
   redirect(back);
 }
 
 export async function deleteMealRule(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=diet");
-  const id = str(formData, "id");
-  if (id) {
-    const { error } = await supabase.from("program_meal_rule").delete().eq("user_id", user.id).eq("id", id);
-    if (error) redirect(withError(back, `식단 규칙 삭제 실패: ${friendlyError(error.message)}`));
-  }
-  revalidatePath("/programs");
+  const id = parseOrRedirect(back, recordId, str(formData, "id"));
+
+  const { error } = await supabase.from("program_meal_rule").delete().eq("user_id", user.id).eq("id", id);
+  if (error) redirect(withError(back, `식단 규칙 삭제 실패: ${friendlyError(error.message)}`));
+
+  revalidateApp();
   redirect(back);
 }
 
@@ -347,11 +363,9 @@ export async function deleteMealRule(formData: FormData) {
 export async function loadTodayWorkout(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=today");
-  const programId = str(formData, "program_id");
+  const programId = parseOrRedirect(back, recordId, str(formData, "program_id"));
   const today = todayKST();
   const weekday = weekdayOf(today);
-
-  if (!programId) redirect(withError(back, "프로그램을 선택해 주세요."));
 
   const { data: programData } = await supabase
     .from("program")
@@ -441,9 +455,7 @@ export async function loadTodayWorkout(formData: FormData) {
     }
   }
 
-  revalidatePath("/");
-  revalidatePath("/programs");
-  revalidatePath("/workouts");
+  revalidateApp();
   redirect(`/workouts/${result.id}`);
 }
 
@@ -451,10 +463,8 @@ export async function loadTodayWorkout(formData: FormData) {
 export async function loadTodayMeals(formData: FormData) {
   const { supabase, user } = await authed();
   const back = safePath(str(formData, "redirect_to"), "/programs?tab=today");
-  const programId = str(formData, "program_id");
+  const programId = parseOrRedirect(back, recordId, str(formData, "program_id"));
   const today = todayKST();
-
-  if (!programId) redirect(withError(back, "프로그램을 선택해 주세요."));
 
   const { data: programData } = await supabase
     .from("program")
@@ -517,8 +527,6 @@ export async function loadTodayMeals(formData: FormData) {
 
   if (error) redirect(withError(back, `식단 불러오기 실패: ${friendlyError(error.message)}`));
 
-  revalidatePath("/");
-  revalidatePath("/programs");
-  revalidatePath("/meals");
+  revalidateApp();
   redirect("/meals?tab=plan");
 }

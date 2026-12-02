@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   addMealRule,
   addProgramExercise,
@@ -26,6 +27,11 @@ import {
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "프로그램",
+  description: "주 단위 운동 루틴과 장기 식단 규칙을 만들고 오늘 할 운동을 바로 기록합니다.",
+};
 
 const TAB_KEYS: ProgramTabKey[] = ["today", "plan", "diet", "manage"];
 

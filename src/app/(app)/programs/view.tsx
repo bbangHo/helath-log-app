@@ -1,5 +1,4 @@
-"use client";
-
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import {
   Badge,
@@ -292,7 +291,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                   <form action={actions.loadTodayWorkout} className="flex-1">
                     <input type="hidden" name="program_id" value={active.id} />
                     <input type="hidden" name="redirect_to" value={tabHref("today")} />
-                    <button type="submit" className={`${buttonPrimary} w-full`}>
+                    <button type="submit" className={cn(buttonPrimary, "w-full")}>
                       오늘 운동 기록으로 불러오기
                     </button>
                   </form>
@@ -300,7 +299,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                     <form action={actions.loadTodayMeals} className="flex-1">
                       <input type="hidden" name="program_id" value={active.id} />
                       <input type="hidden" name="redirect_to" value={tabHref("today")} />
-                      <button type="submit" className={`${buttonGhost} w-full`}>
+                      <button type="submit" className={cn(buttonGhost, "w-full")}>
                         오늘 식단 계획에 불러오기
                       </button>
                     </form>
@@ -463,7 +462,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                               <input type="number" min="0" name="target_duration_min" className={inputClass} inputMode="numeric" />
                             </Field>
                           </div>
-                          <button type="submit" className={`${buttonGhost} w-full text-xs`}>
+                          <button type="submit" className={cn(buttonGhost, "w-full text-xs")}>
                             종목 저장
                           </button>
                         </form>
@@ -515,7 +514,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                     <input name="note" className={inputClass} placeholder="예: 웨이트 40분 + 유산소 20분" />
                   </Field>
                 </div>
-                <button type="submit" className={`${buttonPrimary} w-full`}>
+                <button type="submit" className={cn(buttonPrimary, "w-full")}>
                   요일 계획 추가
                 </button>
               </form>
@@ -601,7 +600,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                 <Field label="메모">
                   <input name="memo" className={inputClass} placeholder="예: 국물은 건더기 위주로" />
                 </Field>
-                <button type="submit" className={`${buttonPrimary} w-full`}>
+                <button type="submit" className={cn(buttonPrimary, "w-full")}>
                   식단 규칙 저장
                 </button>
               </form>
@@ -645,7 +644,7 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                       </p>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{template.description}</p>
                     </div>
-                    <button type="submit" className={`${buttonPrimary} shrink-0 px-3 py-1.5 text-xs`}>
+                    <button type="submit" className={cn(buttonPrimary, "shrink-0 px-3 py-1.5 text-xs")}>
                       이 템플릿으로 시작
                     </button>
                   </div>
@@ -695,9 +694,9 @@ export function ProgramsView({ data, actions }: { data: ProgramsData; actions: P
                   <input type="number" min="1" max="104" name="weeks" className={inputClass} inputMode="numeric" placeholder="예: 8" />
                 </Field>
                 <Field label="설명">
-                  <textarea name="description" className={`${inputClass} h-20 resize-none`} placeholder="이 프로그램의 목표와 규칙" />
+                  <textarea name="description" className={cn(inputClass, "h-20 resize-none")} placeholder="이 프로그램의 목표와 규칙" />
                 </Field>
-                <button type="submit" className={`${buttonPrimary} w-full`}>
+                <button type="submit" className={cn(buttonPrimary, "w-full")}>
                   프로그램 만들기
                 </button>
               </form>

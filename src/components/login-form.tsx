@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthState } from "@/app/actions/auth";
-import { buttonPrimary, inputClass } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { buttonPrimary, focusRing, inputClass } from "@/components/ui";
 
 const initial: AuthState = {};
 
@@ -27,9 +28,12 @@ export function LoginForm({
         <button
           type="button"
           onClick={() => setMode("in")}
-          className={`rounded-lg py-1.5 text-sm font-medium transition ${
-            mode === "in" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
-          }`}
+          aria-pressed={mode === "in"}
+          className={cn(
+            "min-h-[44px] rounded-lg text-sm font-medium transition",
+            mode === "in" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500",
+            focusRing,
+          )}
         >
           로그인
         </button>
@@ -37,9 +41,12 @@ export function LoginForm({
           <button
             type="button"
             onClick={() => setMode("up")}
-            className={`rounded-lg py-1.5 text-sm font-medium transition ${
-              mode === "up" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
-            }`}
+            aria-pressed={mode === "up"}
+            className={cn(
+              "min-h-[44px] rounded-lg text-sm font-medium transition",
+              mode === "up" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500",
+              focusRing,
+            )}
           >
             회원가입
           </button>
@@ -78,7 +85,7 @@ export function LoginForm({
               {signInState.error ?? initialError}
             </p>
           ) : null}
-          <button type="submit" disabled={pending} className={`${buttonPrimary} w-full`}>
+          <button type="submit" disabled={pending} className={cn(buttonPrimary, "w-full")}>
             {pending ? "로그인 중…" : "로그인"}
           </button>
         </form>
@@ -125,7 +132,7 @@ export function LoginForm({
               {signUpState.message}
             </p>
           ) : null}
-          <button type="submit" disabled={pending} className={`${buttonPrimary} w-full`}>
+          <button type="submit" disabled={pending} className={cn(buttonPrimary, "w-full")}>
             {pending ? "가입 중…" : "회원가입"}
           </button>
           <p className="text-[11px] leading-relaxed text-slate-400">

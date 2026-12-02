@@ -5,6 +5,7 @@ import { completeOnboarding, type OnboardingState } from "@/app/actions/settings
 import { NutritionFields } from "@/components/nutrition-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { WeightGuide } from "@/components/weight-guide";
+import { cn } from "@/lib/cn";
 import { inputClass } from "@/components/ui";
 import { ageFromBirthDate, suggestTargets } from "@/lib/nutrition";
 
@@ -60,7 +61,7 @@ export function OnboardingForm({
         <div className="grid gap-3">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-slate-600">이메일</span>
-            <input value={email} readOnly className={`${inputClass} bg-slate-50 text-slate-500`} />
+            <input value={email} readOnly className={cn(inputClass, "bg-slate-50 text-slate-500")} />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">

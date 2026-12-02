@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { addIntakePlan, addMeal, deleteIntakePlan, deleteMeal, updateIntakePlanStatus } from "@/app/actions/logs";
 import { MealsGuest } from "@/app/(app)/meals/guest";
 import { MealsView } from "@/app/(app)/meals/view";
@@ -8,6 +9,11 @@ import type { IntakePlan, MealLog } from "@/lib/types";
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "식단",
+  description: "날짜별 식단 기록과 섭취 계획을 남기고 칼로리·탄단지 합계를 확인합니다.",
+};
 
 export default async function MealsPage({
   searchParams,

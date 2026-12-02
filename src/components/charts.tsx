@@ -1,4 +1,5 @@
 import type { DayPoint } from "@/lib/stats";
+import { linePath, niceMax, tickIndices, yTicks } from "@/lib/chart";
 import { formatShortDate, fmt } from "@/lib/utils";
 
 const COLOR = {
@@ -23,24 +24,6 @@ function EmptyChart({ message, height = 200 }: { message: string; height?: numbe
       {message}
     </div>
   );
-}
-
-function tickIndices(length: number, count = 4): number[] {
-  if (length <= 1) return [0];
-  const set = new Set<number>();
-  for (let i = 0; i < count; i += 1) {
-    set.add(Math.round((i * (length - 1)) / (count - 1)));
-  }
-  return [...set].sort((a, b) => a - b);
-}
-
-function yTicks(min: number, max: number, count = 4): number[] {
-  const span = max - min || 1;
-  return Array.from({ length: count }, (_, i) => min + (span * i) / (count - 1));
-}
-
-function niceMax(value: number, step = 500): number {
-  return Math.max(step, Math.ceil(value / step) * step);
 }
 
 /**
@@ -90,14 +73,7 @@ export function WeightChart({
   const x = (i: number) => padL + (i / lastIndex) * innerW;
   const y = (v: number) => padT + (1 - (v - min) / (max - min || 1)) * innerH;
 
-  const path = (list: { i: number; value: number }[]) =>
-    list.length === 0
-      ? ""
-      : list
-          .slice()
-          .sort((a, b) => a.i - b.i)
-          .map((p, index) => `${index === 0 ? "M" : "L"}${x(p.i).toFixed(1)},${y(p.value).toFixed(1)}`)
-          .join(" ");
+  const path = (list: { i: number; value: number }[]) => linePath(list, x, y);
 
   const ticks = yTicks(min, max, 4);
   const labels = tickIndices(points.length, 4);
@@ -239,11 +215,13 @@ export function DietWeightChart({
   const yWeight = (v: number) =>
     padT + (1 - (v - (weightMin - weightPad)) / (weightMax + weightPad - (weightMin - weightPad) || 1)) * innerH;
 
-  const weightPath = points
-    .map((p, i) => ({ i, value: p.measured ?? p.estimated }))
-    .filter((p): p is { i: number; value: number } => p.value !== null)
-    .map((p, index) => `${index === 0 ? "M" : "L"}${xCenter(p.i).toFixed(1)},${yWeight(p.value).toFixed(1)}`)
-    .join(" ");
+  const weightPath = linePath(
+    points
+      .map((p, i) => ({ i, value: p.measured ?? p.estimated }))
+      .filter((p): p is { i: number; value: number } => p.value !== null),
+    xCenter,
+    yWeight,
+  );
 
   const calTicks = yTicks(0, maxCalories, 4);
   const labels = tickIndices(points.length, 4);
@@ -493,7 +471,7 @@ export function WeeklyBars({
   tone = "brand",
   height = 170,
 }: {
-  items: { label: string; value: number; hint?: string }[];
+  items: { id?: string; label: string; value: number; hint?: string }[];
   unit: string;
   label?: string;
   digits?: number;
@@ -520,7 +498,7 @@ export function WeeklyBars({
         const h = (item.value / max) * innerH;
         const x = padL + slot * i + (slot - barWidth) / 2;
         return (
-          <g key={`${item.label}-${i}`}>
+          <g key={item.id ?? `${item.label}-${i}`}>
             <rect x={x} y={padT + innerH - h} width={barWidth} height={Math.max(1, h)} rx="3" fill={color} opacity={item.value === 0 ? 0.25 : 1}>
               <title>{`${item.label} ${fmt(item.value, digits)}${unit}`}</title>
             </rect>

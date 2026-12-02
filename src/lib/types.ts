@@ -238,12 +238,3 @@ export type ProgramMealRule = {
   created_at: string;
 };
 
-export type MacroTotals = {
-  calories: number;
-  carbs: number;
-  protein: number;
-  fat: number;
-  sugar: number;
-  sodium: number;
-  fiber: number;
-};

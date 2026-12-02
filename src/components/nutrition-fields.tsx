@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 import { inputClass } from "@/components/ui";
 import { fmt } from "@/lib/utils";
 
@@ -81,13 +82,19 @@ export function NutritionFields({
     shareOf(toNumber(toInput(initial.carbs)), toNumber(toInput(initial.protein)), toNumber(toInput(initial.fat))),
   );
 
-  const kcal = toNumber(calories);
-  const carbKcal = toNumber(carbs) * KCAL_PER_G.carbs;
-  const proKcal = toNumber(protein) * KCAL_PER_G.protein;
-  const fatKcal = toNumber(fat) * KCAL_PER_G.fat;
-  const macroKcal = carbKcal + proKcal + fatKcal;
-  const gap = kcal > 0 ? Math.round(kcal - macroKcal) : null;
-  const share = (part: number) => (macroKcal > 0 ? Math.round((part / macroKcal) * 100) : null);
+  // 입력값에서 바로 계산되는 값은 state 로 또 두지 않고 한 번에 계산한다(파생 상태 제거).
+  const derived = useMemo(() => {
+    const kcal = toNumber(calories);
+    const carbKcal = toNumber(carbs) * KCAL_PER_G.carbs;
+    const proKcal = toNumber(protein) * KCAL_PER_G.protein;
+    const fatKcal = toNumber(fat) * KCAL_PER_G.fat;
+    const macroKcal = carbKcal + proKcal + fatKcal;
+    const gap = kcal > 0 ? Math.round(kcal - macroKcal) : null;
+    const share = (part: number) => (macroKcal > 0 ? Math.round((part / macroKcal) * 100) : null);
+    return { kcal, carbKcal, proKcal, fatKcal, macroKcal, gap, share };
+  }, [calories, carbs, protein, fat]);
+
+  const { kcal, carbKcal, proKcal, fatKcal, macroKcal, gap, share } = derived;
 
   function handleCalories(value: string) {
     setCalories(value);
@@ -144,7 +151,9 @@ export function NutritionFields({
             min={0}
             step={1}
           />
-          <span className="mt-1 block text-[10px] text-slate-400">{macroHint(carbKcal) ?? " "}</span>
+          <span className={cn("mt-1 block text-[10px] text-slate-400")}>
+            {macroHint(carbKcal) ?? " "}
+          </span>
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-600">단백질 (g)</span>
@@ -199,7 +208,7 @@ export function NutritionFields({
               type="checkbox"
               checked={autoScale}
               onChange={(e) => setAutoScale(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+              className="h-4 w-4 rounded border-slate-300 accent-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1"
             />
             {autoScaleLabel}
           </label>

@@ -1,6 +1,7 @@
 import type { GuestState, GuestTable } from "@/lib/guest/store";
 import { readGuest, updateGuest, GUEST_USER_ID } from "@/lib/guest/store";
 import { boolValue, dateValue, intOrNull, numOrNull, pick, str, strOrNull, timeOrNull } from "@/lib/form";
+import { safePath, withError } from "@/lib/paths";
 import { PROGRAM_TEMPLATES } from "@/lib/program-templates";
 import { DEFAULT_POLICIES, PROFILE_KEYS, TARGET_KEYS } from "@/lib/settings-keys";
 
@@ -11,16 +12,6 @@ import { DEFAULT_POLICIES, PROFILE_KEYS, TARGET_KEYS } from "@/lib/settings-keys
  */
 
 export type GuestMutation = (formData: FormData) => Promise<string>;
-
-export function safePath(value: string | null | undefined, fallback = "/"): string {
-  if (!value || !value.startsWith("/")) return fallback;
-  return value;
-}
-
-export function withError(path: string, message: string): string {
-  const sep = path.includes("?") ? "&" : "?";
-  return `${path}${sep}error=${encodeURIComponent(message)}`;
-}
 
 const idColumnByTable: Partial<Record<GuestTable, string>> = {
   meal_log: "id",

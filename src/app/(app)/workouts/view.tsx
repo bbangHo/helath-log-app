@@ -1,5 +1,4 @@
-"use client";
-
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import {
   Badge,
@@ -96,7 +95,7 @@ export function WorkoutsView({ data, actions }: { data: WorkoutsData; actions: W
                 <input name="memo" className={inputClass} />
               </Field>
             </div>
-            <button type="submit" className={`${buttonPrimary} w-full`}>
+            <button type="submit" className={cn(buttonPrimary, "w-full")}>
               세션 저장 후 상세 입력
             </button>
           </form>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { addWorkoutSet, deleteWorkoutSet } from "@/app/actions/workouts";
 import { WorkoutDetailGuest } from "@/app/(app)/workouts/[sessionId]/guest";
@@ -7,6 +8,10 @@ import { loadPageSession } from "@/lib/session";
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "운동 상세",
+};
 
 export default async function WorkoutDetailPage({
   params,

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { focusRing } from "@/components/ui";
 
 /**
  * 비회원(게스트) 모드 안내 띠.
@@ -16,7 +18,10 @@ export function GuestBanner() {
         </p>
         <Link
           href="/login?next=/"
-          className="shrink-0 rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-700"
+          className={cn(
+            "shrink-0 rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-700",
+            focusRing,
+          )}
         >
           로그인 / 회원가입
         </Link>

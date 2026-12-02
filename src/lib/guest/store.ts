@@ -32,8 +32,12 @@ export const GUEST_TABLES = [
 
 export type GuestTable = (typeof GUEST_TABLES)[number];
 
-/** DB 행과 같은 모양의 평범한 객체. 값 타입은 각 테이블 타입으로 읽을 때 캐스팅한다. */
-export type GuestRow = Record<string, any>;
+/**
+ * DB 행과 같은 모양의 평범한 객체(JSON 직렬화 결과).
+ * 값의 타입은 저장소 경계에서 알 수 없으므로 unknown 으로 두고, 읽는 쪽에서
+ * `guestRows<MealLog>(state, "meal_log")` 처럼 테이블 타입으로 좁혀 쓴다.
+ */
+export type GuestRow = Record<string, unknown>;
 
 export type GuestState = {
   v: 1;
@@ -100,7 +104,6 @@ function emit() {
 
 /** 게스트 상태를 바꾸고 저장한다. 변경이 없어도 한 번 다시 그린다. */
 export function updateGuest(mutate: (state: GuestState) => void): GuestState {
-  indexCache = null;
   const state = readGuest();
   mutate(state);
   state.updatedAt = new Date().toISOString();
@@ -110,14 +113,12 @@ export function updateGuest(mutate: (state: GuestState) => void): GuestState {
 }
 
 export function replaceGuest(next: GuestState) {
-  indexCache = null;
   cache = normalize(next);
   persist(cache);
   emit();
 }
 
 export function clearGuest() {
-  indexCache = null;
   cache = emptyGuestState();
   if (isBrowser()) {
     try {
@@ -129,56 +130,34 @@ export function clearGuest() {
   emit();
 }
 
+// 다른 탭에서 기록이 바뀌면 이 탭도 따라간다. 리스너는 모듈에 한 번만 등록한다(구독자마다 붙이면 누수).
+let storageBound = false;
+function bindStorage(): void {
+  if (storageBound || !isBrowser()) return;
+  window.addEventListener("storage", (event: StorageEvent) => {
+    if (event.key !== GUEST_STORAGE_KEY) return;
+    cache = null;
+    emit();
+  });
+  storageBound = true;
+}
+
 export function subscribeGuest(listener: () => void): () => void {
   listeners.add(listener);
-  // 다른 탭에서 기록이 바뀌면 이 탭도 따라간다.
-  if (isBrowser()) {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== GUEST_STORAGE_KEY) return;
-      cache = null;
-      indexCache = null;
-      emit();
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-      listeners.delete(listener);
-      window.removeEventListener("storage", onStorage);
-    };
-  }
-  return () => listeners.delete(listener);
+  bindStorage();
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function guestVersion(): number {
   return version;
 }
 
-export function guestServerVersion(): number {
-  return 0;
-}
-
-/** 게스트 상태가 실제로 읽힌 뒤인지(서버 렌더 단계인지) 구분한다. */
-export function guestLoaded(): boolean {
-  return isBrowser();
-}
-
 // ---- 조회 도우미 ------------------------------------------------------------
 
 export function guestRows<T>(state: GuestState, table: GuestTable): T[] {
   return (state.tables[table] ?? []) as unknown as T[];
-}
-
-/**
- * 테이블별 인덱스를 만들어 두고, 같은 상태에서 반복 조회할 때 다시 훑지 않게 한다.
- * 상태가 바뀌면 updateGuest/replaceGuest/clearGuest 가 null 로 되돌린다.
- */
-let indexCache: Map<string, unknown> | null = null;
-
-export function cachedIndex<K>(key: string, build: () => K): K {
-  if (!indexCache) indexCache = new Map();
-  if (indexCache.has(key)) return indexCache.get(key) as K;
-  const value = build();
-  indexCache.set(key, value);
-  return value;
 }
 
 /** 기록이 하나라도 있는지 (이관할 것이 있는지) */

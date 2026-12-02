@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { addWater, toggleSupplementTaken } from "@/app/actions/logs";
 import { DashboardGuest } from "@/app/(app)/dashboard-guest";
 import { DashboardView, type DashboardData } from "@/app/(app)/dashboard-view";
@@ -9,6 +10,11 @@ import { weekdayOf } from "@/lib/programs";
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "오늘의 기록",
+  description: "오늘 먹은 것·마신 물·운동·체중·컨디션을 한 화면에서 확인합니다.",
+};
 
 export default async function DashboardPage({
   searchParams,

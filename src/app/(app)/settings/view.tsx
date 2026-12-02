@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { NutritionFields } from "@/components/nutrition-fields";
 import { SubmitButton } from "@/components/submit-button";

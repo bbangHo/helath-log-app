@@ -203,6 +203,7 @@ supabase/
   migrations/20261201_program.sql   # 프로그램(루틴) 테이블 증분 마이그레이션
 docs/
   vercel-migration.md      # Vercel 이관 체크리스트
+  frontend-refactoring-checklist.md   # 프론트엔드 점검 리스트별 반영 내역(2026-12-02)
 ```
 
 ### 보안 참고
@@ -217,6 +218,7 @@ docs/
 - [ ] Supabase 프로젝트 생성 → `schema.sql`, `seed.sql` 실행
 - [x] **운동·식단 프로그램(루틴) 관리 + 통계 대시보드** 추가 (2026-12-01)
 - [x] **Vercel 이관 준비** — Netlify 전용 기능 미사용 확인, 이관 문서 작성 ([docs/vercel-migration.md](docs/vercel-migration.md))
+- [x] **프론트엔드 리팩토링 점검 반영** — `cn()`·에러바운더리·zod 검증·접근성·폰트·SEO ([docs/frontend-refactoring-checklist.md](docs/frontend-refactoring-checklist.md)) (2026-12-02)
 - [ ] 영호 님 계정 가입 후 시드 실행 (이메일 값 수정)
 - [ ] 친구 계정 가입 → 온보딩에서 프로필·목표 입력
 - [ ] Vercel 배포 및 Supabase Redirect URL 설정

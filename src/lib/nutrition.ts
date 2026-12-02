@@ -1,5 +1,3 @@
-import { round1 } from "@/lib/utils";
-
 export type SuggestedTargets = {
   calories: number;
   carbs: number;
@@ -68,10 +66,3 @@ export function ageFromBirthDate(birthDate: string | null): number {
   return Math.max(age, 10);
 }
 
-export function energySplit(calories: number) {
-  return {
-    carbsPct: round1(((calories * 0.43) / 4 / calories) * 100),
-    proteinPct: round1(((calories * 0.26) / 9 / calories) * 100),
-    fatPct: round1(((calories * 0.31) / 9 / calories) * 100),
-  };
-}

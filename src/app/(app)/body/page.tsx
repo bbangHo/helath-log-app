@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { addCondition, addWeight, deleteCondition, deleteWeight } from "@/app/actions/body";
 import { BodyGuest } from "@/app/(app)/body/guest";
 import { BodyView } from "@/app/(app)/body/view";
@@ -8,6 +9,11 @@ import type { ConditionLog, WeightLog } from "@/lib/types";
 import { todayKST } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "체중·컨디션",
+  description: "측정 조건과 함께 체중을 기록하고 수면·에너지·피로를 남깁니다.",
+};
 
 export default async function BodyPage({
   searchParams,

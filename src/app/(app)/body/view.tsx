@@ -1,5 +1,4 @@
-"use client";
-
+import { cn } from "@/lib/cn";
 import { WeightGuide } from "@/components/weight-guide";
 import { WeightSparkline } from "@/components/weight-sparkline";
 import {
@@ -157,7 +156,7 @@ export function BodyView({ data, actions }: { data: BodyData; actions: BodyActio
             <Field label="메모">
               <input name="memo" className={inputClass} />
             </Field>
-            <button type="submit" className={`${buttonPrimary} w-full`}>
+            <button type="submit" className={cn(buttonPrimary, "w-full")}>
               체중 저장
             </button>
           </form>
@@ -235,7 +234,7 @@ export function BodyView({ data, actions }: { data: BodyData; actions: BodyActio
             <Field label="메모">
               <input name="memo" className={inputClass} />
             </Field>
-            <button type="submit" className={`${buttonPrimary} w-full`}>
+            <button type="submit" className={cn(buttonPrimary, "w-full")}>
               컨디션 저장
             </button>
           </form>

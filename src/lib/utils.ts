@@ -10,16 +10,6 @@ export function todayKST(): string {
   }).format(new Date());
 }
 
-/** 현재 시각(HH:MM, KST) */
-export function nowTimeKST(): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: KST,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date());
-}
-
 /** 2026-12-01 → 12월 1일 (화) */
 export function formatDateKR(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00+09:00`);
@@ -82,15 +72,3 @@ export function sum(values: Array<number | null | undefined>): number {
   return values.reduce<number>((acc, v) => acc + (typeof v === "number" ? v : 0), 0);
 }
 
-export function kstTimestampToLabel(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: KST,
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
-}

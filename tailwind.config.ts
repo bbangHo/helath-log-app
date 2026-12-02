@@ -19,7 +19,9 @@ const config: Config = {
         },
       },
       fontFamily: {
+        // next/font 가 만든 변수를 첫 순위로 두고, 한글 글리프는 시스템 폰트로 이어받는다.
         sans: [
+          "var(--font-noto-sans-kr)",
           "Pretendard",
           "-apple-system",
           "BlinkMacSystemFont",
