@@ -61,10 +61,10 @@ const text = (max: number, label: string) =>
   z
     .string()
     .trim()
-    .max(max, `${label}은(는) ${max}자까지 입력할 수 있습니다.`);
+    .max(max, `${label}: ${max}자까지 입력할 수 있습니다.`);
 
 const requiredText = (max: number, label: string) =>
-  text(max, label).min(1, `${label}을(를) 입력해 주세요.`);
+  text(max, label).min(1, `${label}을 입력해 주세요.`);
 
 const optionalText = (max: number, label: string) => text(max, label).nullable();
 
@@ -72,11 +72,17 @@ const optionalText = (max: number, label: string) => text(max, label).nullable()
 const measure = (max: number, label: string) =>
   z
     .number()
-    .min(0, `${label}은(는) 0 이상이어야 합니다.`)
+    .min(0, `${label} 값은 0 이상이어야 합니다.`)
     .max(max, `${label} 값이 너무 큽니다.`)
     .nullable();
 
-const score = (max: number, label: string) => z.number().int("정수로 입력해 주세요.").min(1, `${label}은(는) 1 이상입니다.`).max(max, `${label}은(는) ${max} 이하입니다.`).nullable();
+const score = (max: number, label: string) =>
+  z
+    .number()
+    .int("정수로 입력해 주세요.")
+    .min(1, `${label} 값은 1 이상입니다.`)
+    .max(max, `${label} 값은 ${max} 이하입니다.`)
+    .nullable();
 
 const enumOf = <T extends string>(values: readonly T[], fallbackMessage: string) =>
   z
@@ -182,7 +188,11 @@ export const workoutSetInput = z.object({
 });
 
 const profileNumber = (max: number, label: string) =>
-  z.number().gt(0, `${label}은(는) 0보다 커야 합니다.`).max(max, `${label} 값이 너무 큽니다.`).nullable();
+  z
+    .number()
+    .gt(0, `${label} 값은 0보다 커야 합니다.`)
+    .max(max, `${label} 값이 너무 큽니다.`)
+    .nullable();
 
 export const profileInput = z.object({
   gender: z.enum(["남성", "여성", "기타"]).nullable(),
